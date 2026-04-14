@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ordem de Carregamento</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Sans:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap');
+:root{
+  --ink:#0F1117;--ink2:#2A2D3A;--steel:#4A5066;--mist:#8892A4;
+  --wire:#D4D9E4;--frost:#F0F3F8;--white:#FFFFFF;
+  --gold:#E8A020;--gold-l:#FDF3E0;--gold-d:#c8861a;
+  --red:#C0392B;--red-l:#FDECEA;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.08);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.16);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--frost);color:var(--ink);min-height:100vh;font-size:14px;}
+
+.layout{display:flex;min-height:100vh;}
+.sidebar{width:224px;background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;box-shadow:4px 0 20px rgba(0,0,0,.25);}
+.sb-brand{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sb-brand-name{font-family:'DM Sans',sans-serif;font-size:16px;font-weight:700;color:#fff;letter-spacing:-.2px;}
+.sb-brand-sub{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:1.2px;text-transform:uppercase;margin-top:2px;}
+.sb-nav{flex:1;padding:8px 0;overflow-y:auto;}
+.sb-section{padding:10px 20px 3px;font-size:9px;font-weight:700;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:1px;}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 20px;color:rgba(255,255,255,.45);font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;
+
+border-left:3px solid transparent;}
+
+.sb-item:hover{color:rgba(255,255,255,.82);background:rgba(255,255,255,.05);}
+.sb-item.active{color:#fff;background:rgba(232,160,32,.13);border-left-color:var(--gold);}
+.sb-item .ico{font-size:14px;flex-shrink:0;width:18px;text-align:center;}
+.sb-footer{padding:12px 20px;border-top:1px solid rgba(255,255,255,.07);}
+.main{margin-left:224px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:#fff;border-bottom:1px solid var(--wire);padding:0 20px 0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;
+
+top:0;z-index:50;box-shadow:var(--shadow-sm);}
+
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.counters{display:flex;align-items:center;gap:4px;background:var(--frost);border:1px solid var(--wire);border-radius:10px;padding:4px 6px;}
+.cnt-item{display:flex;flex-direction:column;align-items:center;padding:3px 10px;border-radius:7px;transition:background .15s;cursor:default;}
+.cnt-item:hover{background:var(--gold-l);}
+.cnt-num{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--ink);line-height:1;}
+.cnt-lbl{font-family:'JetBrains Mono',monospace;font-size:8.5px;font-weight:600;color:var(--mist);text-transform:uppercase;letter-spacing:.8px;margin-top:3px;}
+.cnt-div{width:1px;height:28px;background:var(--wire);}
+.gh-btn{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--wire);background:#fff;color:var(--steel);
+
+text-decoration:none;transition:all .18s;flex-shrink:0;}
+
+.gh-btn:hover{border-color:var(--gold);color:var(--gold-d);background:var(--gold-l);}
+.topbar-title{font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.2px;}
+.topbar-title span{color:var(--gold);}
+.content{padding:22px 28px;flex:1;}
+.page{display:none;}.page.active{display:block;}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.sec-title{font-family:'DM Sans',sans-serif;font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.3px;}
+.sec-title span{color:var(--gold);}
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--shadow-sm);border:1px solid var(--wire);margin-bottom:14px;overflow:visible;}
+.card-head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--frost);font-size:11px;font-weight:700;color:var(--steel);
+
+text-transform:uppercase;letter-spacing:.8px;}
+
+.card-head .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+.card-body{padding:16px;}
+.fg{display:grid;gap:11px 14px;}
+.fg-2{grid-template-columns:1fr 1fr;}
+.fg-3{grid-template-columns:1fr 1fr 1fr;}
+.fg-4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.fg-5{grid-template-columns:1fr 1fr 1fr 1fr 1fr;}
+.s2{grid-column:span 2;}.s3{grid-column:span 3;}.s4{grid-column:span 4;}
+.fg-g{display:flex;flex-direction:column;gap:4px;position:relative;}
+
+label{font-size:10px;font-weight:600;color:var(--mist);text-transform:uppercase;letter-spacing:.7px;}
+input[type=text],input[type=date],select,textarea{border:1.5px solid var(--wire);border-radius:var(--r);padding:8px 11px;font-size:13px;font-family:'Inter',sans-serif;color:var(--ink);background:#fff;width:100%;transition:border-color .15s,box-shadow .15s;appearance:none;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,160,32,.15);}
+input[readonly]{background:var(--frost);color:var(--steel);}
+textarea{resize:vertical;min-height:64px;}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238892A4' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;
+}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--r);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;
+
+border:none;transition:all .15s;white-space:nowrap;}
+
+.btn-gold{background:var(--gold);color:#fff;}.btn-gold:hover{background:var(--gold-d);}
+.btn-dark{background:var(--ink);color:#fff;}.btn-dark:hover{background:var(--ink2);}
+.btn-outline{background:transparent;color:var(--steel);border:1.5px solid var(--wire);}.btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+.btn-red{background:var(--red);color:#fff;}.btn-red:hover{background:#a93226;}
+.btn-sm{padding:5px 11px;font-size:11.5px;}
+.btn-pdf{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#fff;padding:9px 20px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(232,160,32,.38);}
+.btn-pdf:hover{box-shadow:0 6px 20px rgba(232,160,32,.5);transform:translateY(-1px);}
+.acw{position:relative;}
+.acl{position:absolute;top:calc(100% + 3px);left:0;right:0;background:#fff;border:1.5px solid var(--gold);border-radius:var(--r);box-shadow:var(--shadow-lg);z-index:9999;max-height:220px;overflow-y:auto;display:none;}
+
+.acl.open{display:block;}
+.aci{padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--frost);transition:background .1s;}
+.aci:last-child{border:none;}.aci:hover,.aci.sel{background:var(--gold-l);}
+.aci .hl{font-weight:700;color:var(--gold-d);}
+.aci .sub{font-size:11px;color:var(--mist);margin-top:2px;}
+.ace{padding:10px 12px;color:var(--mist);font-size:12.5px;font-style:italic;}
+#alert-motorista-bloqueado{display:none;background:var(--red-l);border:2px solid var(--red);border-radius:var(--r);padding:12px 16px;margin-top:8px;font-size:13px;
+  
+  font-weight:600;color:var(--red);gap:8px;align-items:flex-start;}
+
+#alert-motorista-bloqueado.show{display:flex;}
+#alert-motorista-bloqueado .alrt-ico{font-size:18px;flex-shrink:0;}
+.upload-zone{border:2px dashed var(--wire);border-radius:var(--r);padding:18px;text-align:center;cursor:pointer;transition:all .2s;background:var(--frost);position:relative;
+  
+  min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+
+.upload-zone:hover{border-color:var(--gold);background:var(--gold-l);}
+.upload-zone .uz-ico{font-size:26px;}.upload-zone .uz-txt{font-size:12px;color:var(--mist);font-weight:500;}.upload-zone .uz-sub{font-size:11px;color:var(--mist);opacity:.7;}
+.upload-preview{max-width:100%;max-height:72px;object-fit:contain;border-radius:4px;display:none;}
+.upload-zone.has-img .uz-ico,.upload-zone.has-img .uz-txt,.upload-zone.has-img .uz-sub{display:none;}
+.upload-zone.has-img .upload-preview{display:block;}
+.upload-zone.has-img{padding:8px;}
+.cnpj-list{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+.cnpj-tag{display:flex;align-items:center;justify-content:space-between;background:var(--frost);border:1px solid var(--wire);border-radius:4px;padding:5px 10px;font-size:12px;
+  
+  font-family:monospace;}
+
+.cnpj-tag .del{background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;}
+.tw{overflow-x:auto;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--ink);color:rgba(255,255,255,.85);padding:9px 13px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;}
+
+th:first-child{border-radius:6px 0 0 0;}th:last-child{border-radius:0 6px 0 0;}
+td{padding:9px 13px;border-bottom:1px solid var(--frost);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}tr:hover td{background:var(--gold-l);}
+
+.tda{display:flex;gap:5px;flex-wrap:wrap;}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-ok{background:#D5F5E3;color:#1E8449;}
+.badge-red{background:var(--red-l);color:var(--red);}
+.alert-box{border-radius:var(--r);padding:12px 15px;font-size:12.5px;margin-bottom:14px;display:flex;align-items:flex-start;gap:9px;}
+.alert-gold{background:var(--gold-l);border:1.5px solid var(--gold);}
+.alert-red{background:var(--red-l);border:1.5px solid var(--red);}
+.alert-box .ico{font-size:16px;flex-shrink:0;}
+.bl-item{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--wire);border-radius:var(--r);background:var(--frost);margin-bottom:6px;}
+.bl-badge{background:var(--red-l);color:var(--red);border:1px solid #f5c6c6;border-radius:20px;padding:2px 9px;font-size:10.5px;font-weight:700;white-space:nowrap;}
+.search-row{display:flex;gap:10px;margin-bottom:14px;}
+.search-row input{flex:1;max-width:380px;}
+
+/* ── CAPACIDADE: wrapper com badge fixo ── */
+.cap-wrap{position:relative;display:flex;align-items:center;}
+.cap-wrap input{padding-right:32px;}
+.cap-unit{position:absolute;right:10px;font-size:11px;font-weight:700;color:var(--mist);pointer-events:none;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;}
+
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+.mo.open{display:flex;}
+.mob{background:#fff;border-radius:10px;box-shadow:var(--shadow-lg);width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.mob-wide{width:640px;}
+.moh{background:var(--ink);color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px;}
+.moh button{background:none;border:none;color:rgba(255,255,255,.45);cursor:pointer;font-size:20px;}
+.moh button:hover{color:#fff;}
+.mobb{padding:18px;}
+.mof{padding:12px 18px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--frost);}
+
+/* ── MODAL DE CONFIRMAÇÃO DESTRUTIVA ── */
+.mo-confirm .mob{max-width:420px;}
+.confirm-icon{font-size:40px;text-align:center;margin-bottom:12px;}
+.confirm-msg{font-size:14px;color:var(--steel);text-align:center;line-height:1.6;}
+.confirm-msg strong{color:var(--ink);}
+
+.resp-card{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#0F1117,#2A2D3A);border-radius:10px;padding:18px 20px;margin-bottom:18px;box-shadow:0 4px 18px rgba(0,0,0,.18);}
+
+.resp-avatar{width:48px;height:48px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;font-family:'DM Sans',sans-serif;flex-shrink:0;}
+
+.resp-info{flex:1;min-width:0;}
+.resp-nome{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;color:#fff;}
+.resp-cargo{font-size:11px;color:rgba(232,160,32,.85);font-weight:600;margin-top:2px;}
+.resp-contacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;}
+.resp-ct{display:none;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.55);}
+.resp-ct.show{display:flex;}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);z-index:9999;opacity:0;transform:translateY(10px);transition:all .22s;pointer-events:none;border-left:4px solid var(--gold);max-width:310px;}
+#toast.show{opacity:1;transform:translateY(0);}
+#toast.err{border-left-color:var(--red);}
+
+@media(max-width:900px){
+  .sidebar{width:56px;}.sb-brand-name,.sb-brand-sub,.sb-item span,.sb-section{display:none;}
+  .sb-item{justify-content:center;padding:12px;}.main{margin-left:56px;}.content{padding:14px;}
+  .fg-2,.fg-3,.fg-4,.fg-5{grid-template-columns:1fr 1fr;}.s2,.s3,.s4,.s5{grid-column:span 2;}
+}
+
+@media(max-width:540px){.fg-2,.fg-3,.fg-4,.fg-5{grid-template-columns:1fr;}.s2,.s3,.s4,.s5{grid-column:span 1;}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-name">OC · Sistema</div>
+    <div class="sb-brand-sub">Ordem de Carregamento</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Operação</div>
+    <div class="sb-item active" data-pg="pg-ordem" onclick="navTo(this)"><span class="ico">📋</span><span>Nova Ordem</span></div>
+    <div class="sb-item" data-pg="pg-lista" onclick="navTo(this)"><span class="ico">📂</span><span>Ordens Salvas</span></div>
+    <div class="sb-section">Cadastros</div>
+    <div class="sb-item" data-pg="pg-motoristas" onclick="navTo(this)"><span class="ico">👤</span><span>Motoristas</span></div>
+    <div class="sb-item" data-pg="pg-placas" onclick="navTo(this)"><span class="ico">🚗</span><span>Placas</span></div>
+    <div class="sb-item" data-pg="pg-prods" onclick="navTo(this)"><span class="ico">🧪</span><span>Produtos</span></div>
+    <div class="sb-item" data-pg="pg-usinas" onclick="navTo(this)"><span class="ico">🏭</span><span>Usinas</span></div>
+    <div class="sb-item" data-pg="pg-transp" onclick="navTo(this)"><span class="ico">🚛</span><span>Transportadoras</span></div>
+    <div class="sb-item" data-pg="pg-destinos" onclick="navTo(this)"><span class="ico">📍</span><span>Destinos</span></div>
+    <div class="sb-section">Controle</div>
+    <div class="sb-item" data-pg="pg-bloqueados" onclick="navTo(this)"><span class="ico">🚫</span><span>Motoristas Bloqueados</span></div>
+    <div class="sb-item" data-pg="pg-config" onclick="navTo(this)"><span class="ico">⚙️</span><span>Configurações</span></div>
+  </nav>
+  <div class="sb-footer">
+    <div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.07);">
+      <div style="color:rgba(255,255,255,.5);font-size:10px;font-weight:600;line-height:1.5;">HORA DISTRIBUIDORA DE PETRÓLEO LTDA</div>
+      <div style="color:rgba(255,255,255,.2);font-size:9px;margin-top:1px;">Gerador de Ordem de Carregamento v3.1</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="color:rgba(255,255,255,.26);font-size:9px;line-height:1.5;">Desenvolvido por <a href="https://github.com/Kaiquerangel" target="_blank" style="color:var(--gold);text-decoration:none;font-weight:600;">Kaique Rangel</a></div>
+        <div style="color:rgba(255,255,255,.16);font-size:8.5px;margin-top:1px;">© 2026 Todos os direitos reservados RangelDev</div>
+      </div>
+      <a href="https://github.com/Kaiquerangel" target="_blank" title="GitHub" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);flex-shrink:0;transition:background .2s;" onmouseover="this.style.background='rgba(232,160,32,.25)'" onmouseout="this.style.background='rgba(255,255,255,.08)'">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="rgba(255,255,255,0.5)"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="tb-title">Nova <span>Ordem</span></div>
+    <div class="topbar-right">
+      <div class="counters" title="Totais do sistema">
+        <div class="cnt-item" title="Ordens geradas"><span class="cnt-num" id="cnt-ordens">0</span><span class="cnt-lbl">Ordens</span></div>
+        <div class="cnt-div"></div>
+        <div class="cnt-item" title="Motoristas cadastrados"><span class="cnt-num" id="cnt-motoristas">0</span><span class="cnt-lbl">Motoristas</span></div>
+        <div class="cnt-div"></div>
+        <div class="cnt-item" title="Placas cadastradas"><span class="cnt-num" id="cnt-placas">0</span><span class="cnt-lbl">Placas</span></div>
+        <div class="cnt-div"></div>
+        <div class="cnt-item" title="Total de registros"><span class="cnt-num" id="cnt-total">0</span><span class="cnt-lbl">Registros</span></div>
+      </div>
+      <a href="https://github.com/Kaiquerangel" target="_blank" class="gh-btn" title="GitHub — Kaique Rangel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══ NOVA ORDEM ══ -->
+    <div class="page active" id="pg-ordem">
+      <div class="sec-hd">
+        <div class="sec-title" id="form-ordem-title">Nova <span>Ordem</span></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="goNova()">✚ Nova Ordem</button>
+          <button class="btn btn-outline" onclick="limpar()">🗑 Limpar</button>
+          <button class="btn btn-dark" onclick="salvarOrdem()">💾 Salvar</button>
+          <button class="btn btn-pdf" onclick="gerarPDF()">📄 Gerar PDF</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Identificação</div>
+        <div class="card-body">
+          <div class="fg fg-4">
+            <div class="fg-g"><label>Código</label><input type="text" id="o-cod" readonly placeholder="Automático"></div>
+            <div class="fg-g"><label>Produto</label>
+              <div class="acw"><input type="text" id="o-prod" placeholder="Buscar produto..." autocomplete="off"><div class="acl" id="ac-prod"></div></div>
+            </div>
+            <div class="fg-g s2"><label>Usina (Carregamento)</label>
+              <div class="acw"><input type="text" id="o-usina" placeholder="Buscar usina..." autocomplete="off"><div class="acl" id="ac-usina"></div></div>
+            </div>
+            <div class="fg-g s2"><label>CNPJ da Usina</label>
+              <select id="o-cnpj-usina"><option value="">— selecione a usina —</option></select>
+            </div>
+            <div class="fg-g"><label>Nº Pedido</label><input type="text" id="o-pedido" placeholder="Nº do pedido"></div>
+            <div class="fg-g"><label>Data do Carregamento</label><input type="date" id="o-data"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Transportadora</div>
+        <div class="card-body">
+          <div class="fg fg-3">
+            <div class="fg-g s2"><label>Transportadora</label>
+              <div class="acw"><input type="text" id="o-transp" placeholder="Buscar transportadora..." autocomplete="off"><div class="acl" id="ac-transp"></div></div>
+            </div>
+            <div class="fg-g"><label>CNPJ</label>
+              <select id="o-cnpj-transp"><option value="">— selecione —</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Motorista & Veículos</div>
+        <div class="card-body">
+          <div class="fg fg-4" style="margin-bottom:12px;">
+            <div class="fg-g s2">
+              <label>Motorista</label>
+              <div class="acw"><input type="text" id="o-motorista" placeholder="Buscar motorista..." autocomplete="off"><div class="acl" id="ac-motorista"></div></div>
+            </div>
+            <div class="fg-g"><label>Tipo de Documento</label>
+              <select id="o-docTipo" onchange="remaskDocumento()"><option>CPF</option><option>CNH</option><option>RG</option></select>
+            </div>
+            <div class="fg-g"><label>Nº Documento</label>
+              <input type="text" id="o-docNum" placeholder="000.000.000-00" oninput="maskDocumento(this,'o-docTipo')">
+            </div>
+          </div>
+          <div id="alert-motorista-bloqueado">
+            <span class="alrt-ico">🚫</span>
+            <div>
+              <strong>MOTORISTA BLOQUEADO!</strong>
+              <div id="alert-bloq-motivo" style="font-weight:400;font-size:12px;margin-top:2px;"></div>
+            </div>
+          </div>
+          <div class="fg fg-5" style="margin-top:12px;">
+            <div class="fg-g"><label>Placa Cavalo</label>
+              <div class="acw"><input type="text" id="o-pc" placeholder="AAA-0000" maxlength="8" oninput="this.value=this.value.toUpperCase()" onblur="sugerirCadastroPlaca(this)"><div class="acl" id="ac-pc"></div></div>
+            </div>
+            <div class="fg-g"><label>Placa Carreta 1</label>
+              <div class="acw"><input type="text" id="o-c1" placeholder="AAA-0000" maxlength="8" oninput="this.value=this.value.toUpperCase()" onblur="sugerirCadastroPlaca(this)"><div class="acl" id="ac-c1"></div></div>
+            </div>
+            <div class="fg-g"><label>Placa Carreta 2</label>
+              <div class="acw"><input type="text" id="o-c2" placeholder="AAA-0000" maxlength="8" oninput="this.value=this.value.toUpperCase()" onblur="sugerirCadastroPlaca(this)"><div class="acl" id="ac-c2"></div></div>
+            </div>
+            <div class="fg-g"><label>Placa Carreta 3</label>
+              <div class="acw"><input type="text" id="o-c3" placeholder="AAA-0000" maxlength="8" oninput="this.value=this.value.toUpperCase()" onblur="sugerirCadastroPlaca(this)"><div class="acl" id="ac-c3"></div></div>
+            </div>
+            <div class="fg-g">
+              <label>Capacidade (litros)</label>
+              <div class="cap-wrap">
+                <input type="text" id="o-cap" placeholder="45000" oninput="maskCapacidade(this)" inputmode="numeric">
+                <span class="cap-unit">L</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Destino & Entrega</div>
+        <div class="card-body">
+          <div class="fg fg-3">
+            <div class="fg-g s2"><label>Descarregar e Faturar para</label>
+              <div class="acw"><input type="text" id="o-destino" placeholder="Buscar destino..." autocomplete="off"><div class="acl" id="ac-destino"></div></div>
+            </div>
+            <div class="fg-g"><label>CNPJ Destino</label>
+              <select id="o-cnpj-destino"><option value="">— selecione o destino —</option></select>
+            </div>
+            <div class="fg-g s3"><label>Endereço</label>
+              <input type="text" id="o-end" readonly style="background:var(--frost);color:var(--steel);" placeholder="Preenchido ao selecionar o destino">
+            </div>
+            <div class="fg-g s3"><label>Observações / Responsáveis</label>
+              <textarea id="o-obs" placeholder="Nomes de responsáveis, observações..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ LISTA ORDENS ══ -->
+    <div class="page" id="pg-lista">
+      <div class="sec-hd"><div class="sec-title">Ordens <span>Salvas</span></div><button class="btn btn-gold" onclick="goNova()">+ Nova Ordem</button></div>
+      <div class="card" style="overflow:hidden;">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--frost);display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <input type="text" id="filtro-ordens" placeholder="🔍  Buscar por texto..." oninput="renderOrdens()" style="flex:1;min-width:180px;max-width:300px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:10.5px;font-weight:600;color:var(--mist);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;">Nº Ordem</label>
+            <input type="text" id="filtro-cod" placeholder="Ex: 5651" oninput="renderOrdens()" style="width:100px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:10.5px;font-weight:600;color:var(--mist);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;">De</label>
+            <input type="date" id="filtro-de" onchange="renderOrdens()" style="width:140px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:10.5px;font-weight:600;color:var(--mist);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;">Até</label>
+            <input type="date" id="filtro-ate" onchange="renderOrdens()" style="width:140px;">
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="limparFiltros()" title="Limpar filtros">✕ Limpar</button>
+        </div>
+        <div class="tw"><table><thead><tr><th>#</th><th>Data</th><th>Produto</th><th>Usina</th><th>Transportadora</th><th>Motorista</th><th>Destino</th><th>Ações</th></tr></thead><tbody id="tb-ordens"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- ══ MOTORISTAS ══ -->
+    <div class="page" id="pg-motoristas">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Motoristas</span></div><button class="btn btn-gold" onclick="openMo('mo-motorista')">+ Novo Motorista</button></div>
+      <div class="search-row"><input type="text" id="filtro-motoristas" placeholder="🔍  Buscar motorista..." oninput="renderMotoristas()"></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Nome</th><th>Tipo Doc.</th><th>Nº Documento</th><th>Ações</th></tr></thead><tbody id="tb-motoristas"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ PLACAS ══ -->
+    <div class="page" id="pg-placas">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Placas</span></div><button class="btn btn-gold" onclick="openMo('mo-placa')">+ Nova Placa</button></div>
+      <div class="search-row"><input type="text" id="filtro-placas" placeholder="🔍  Buscar placa..." oninput="renderPlacas()"></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Placa</th><th>Ações</th></tr></thead><tbody id="tb-placas"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ PRODUTOS ══ -->
+    <div class="page" id="pg-prods">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Produtos</span></div><button class="btn btn-gold" onclick="novoProd()">+ Novo Produto</button></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Produto</th><th>Descrição</th><th>Ações</th></tr></thead><tbody id="tb-prods"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ USINAS ══ -->
+    <div class="page" id="pg-usinas">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Usinas</span></div><button class="btn btn-gold" onclick="novaUsina()">+ Nova Usina</button></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Usina</th><th>CNPJs / Filiais</th><th>Ações</th></tr></thead><tbody id="tb-usinas"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ TRANSPORTADORAS ══ -->
+    <div class="page" id="pg-transp">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Transportadoras</span></div><button class="btn btn-gold" onclick="openMo('mo-transp')">+ Nova Transportadora</button></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Transportadora</th><th>CNPJs / Filiais</th><th>Ações</th></tr></thead><tbody id="tb-transp"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ DESTINOS ══ -->
+    <div class="page" id="pg-destinos">
+      <div class="sec-hd"><div class="sec-title">Cadastro de <span>Destinos</span></div><button class="btn btn-gold" onclick="openMo('mo-destino')">+ Novo Destino</button></div>
+      <div class="card" style="overflow:hidden;"><div class="tw"><table><thead><tr><th>Destino</th><th>CNPJs</th><th>Endereço</th><th>Ações</th></tr></thead><tbody id="tb-destinos"></tbody></table></div></div>
+    </div>
+
+    <!-- ══ BLOQUEADOS ══ -->
+    <div class="page" id="pg-bloqueados">
+      <div class="sec-hd"><div class="sec-title">Motoristas <span>Bloqueados</span></div><button class="btn btn-red" onclick="openMo('mo-bloq')">+ Adicionar</button></div>
+      <div class="alert-box alert-red"><span class="ico">🔒</span><span><strong>Lista interna de consulta.</strong> Não aparece no PDF. Use para verificar motoristas antes de autorizar o carregamento.</span></div>
+      <div class="search-row"><input type="text" id="filtro-bloq" placeholder="🔍  Buscar motorista..." oninput="renderBloqueados()"></div>
+      <div id="lista-bloqueados"></div>
+    </div>
+
+    <!-- ══ CONFIGURAÇÕES ══ -->
+    <div class="page" id="pg-config">
+      <div class="sec-hd"><div class="sec-title">Configurações do <span>PDF</span></div></div>
+      <div class="alert-box alert-gold"><span class="ico">💡</span><span>Configure logo e dados do responsável. Salvos no navegador e aplicados em todos os PDFs.</span></div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Logo da Empresa</div>
+        <div class="card-body">
+          <div class="fg fg-2">
+            <div class="fg-g">
+              <label>Arquivo da Logo (PNG, JPG)</label>
+              <div class="upload-zone" id="uz-logo" onclick="document.getElementById('inp-logo').click()">
+                <input type="file" id="inp-logo" accept="image/*" onchange="handleUpload(this)" style="display:none;">
+                <div class="uz-ico">🏢</div><div class="uz-txt">Clique para selecionar a logo</div><div class="uz-sub">Aparece no cabeçalho do PDF</div>
+                <img class="upload-preview" id="prev-logo" src="" alt="Logo">
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;">
+              <div>
+                <div style="font-size:36px;margin-bottom:8px;">📄</div>
+                <p style="font-size:12.5px;color:var(--mist);line-height:1.6;">A logo aparece no <strong>cabeçalho</strong> do PDF,<br>ao lado do nome da empresa.<br><span style="font-size:11px;">Tamanho máximo: 40mm × 14mm</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Responsável pela Emissão</div>
+        <div class="card-body">
+          <div class="resp-card">
+            <div class="resp-avatar" id="resp-avatar">K</div>
+            <div class="resp-info">
+              <div class="resp-nome" id="resp-card-nome">Responsável</div>
+              <div class="resp-cargo" id="resp-card-cargo">Cargo</div>
+              <div class="resp-contacts">
+                <span class="resp-ct" id="rct-email"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,13 22,4"/></svg><span id="rct-email-val"></span></span>
+                <span class="resp-ct" id="rct-wpp"><svg width="11" height="11" viewBox="0 0 24 24" fill="rgba(255,255,255,0.5)"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg><span id="rct-wpp-val"></span></span>
+                <span class="resp-ct" id="rct-ramal"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92z"/></svg><span id="rct-ramal-val"></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="fg fg-3" style="gap:12px;">
+            <div class="fg-g"><label>Nome do Responsável *</label><input type="text" id="cfg-resp" placeholder="Ex: Kaique Rangel" oninput="updateRespPreview()"></div>
+            <div class="fg-g"><label>Cargo *</label><input type="text" id="cfg-cargo" placeholder="Ex: Suprimentos" oninput="updateRespPreview()"></div>
+            <div class="fg-g"><label>Cidade de Emissão</label><input type="text" id="cfg-cidade" placeholder="Ex: Feira de Santana"></div>
+            <div class="fg-g"><label>✉ E-mail</label><input type="text" id="cfg-resp-email" placeholder="Ex: kaique@empresa.com.br" oninput="updateRespPreview()"></div>
+            <div class="fg-g"><label>💬 WhatsApp</label><input type="text" id="cfg-resp-wpp" placeholder="Ex: (75) 9 8159-7695" oninput="updateRespPreview()"></div>
+            <div class="fg-g"><label>☎ Ramal / Tel.</label><input type="text" id="cfg-resp-ramal" placeholder="Ex: 3603-3266" oninput="updateRespPreview()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="dot"></div>Dados da Empresa</div>
+        <div class="card-body">
+          <div class="fg" style="gap:12px;">
+            <div class="fg-g"><label>Nome da Empresa Emissora</label><input type="text" id="cfg-empresa" placeholder="Ex: HORA DISTRIBUIDORA DE PETRÓLEO LTDA"></div>
+            <div class="fg-g"><label>E-mail da Empresa</label><input type="text" id="cfg-email" placeholder="Ex: suprimentos@empresa.com.br"></div>
+            <div class="fg-g"><label>Aviso (texto fixo no rodapé do PDF)</label><textarea id="cfg-aviso" style="min-height:80px;"></textarea></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:24px;">
+        <button class="btn btn-gold" onclick="salvarCfg()">💾 Salvar Configurações</button>
+        <button class="btn btn-outline" onclick="limparLogo()">🗑 Remover Logo</button>
+      </div>
+      <div style="border-top:2px solid var(--wire);padding-top:22px;margin-top:4px;">
+        <div style="font-size:17px;font-weight:800;color:var(--ink);margin-bottom:6px;">Backup & <span style="color:var(--gold);">Restauração</span></div>
+        <p style="font-size:12.5px;color:var(--mist);margin-bottom:16px;line-height:1.6;">Exporte todos os dados para um arquivo <code style="background:var(--frost);padding:1px 6px;border-radius:3px;font-size:11.5px;">.json</code> e guarde em local seguro.<br>Para transferir dados para outro computador, basta importar o arquivo.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-head"><div class="dot"></div>Exportar Dados</div>
+            <div class="card-body">
+              <p style="font-size:12.5px;color:var(--steel);margin-bottom:14px;line-height:1.6;">Gera um arquivo com <strong>todos os registros</strong>: ordens, motoristas, placas, usinas, transportadoras, destinos e motoristas bloqueados.</p>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-dark" style="width:100%;justify-content:center;" onclick="exportarBackup()">📤 Exportar Backup Completo</button>
+                <div id="export-info" style="font-size:11px;color:var(--mist);text-align:center;min-height:16px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-head" style="gap:8px;"><div class="dot" style="background:var(--red);"></div>Importar Dados</div>
+            <div class="card-body">
+              <div class="alert-box alert-red" style="margin-bottom:12px;padding:10px 12px;">
+                <span class="ico" style="font-size:14px;">⚠️</span>
+                <span style="font-size:11.5px;"><strong>Atenção:</strong> a importação <u>substitui todos os dados atuais</u>. Exporte primeiro se quiser manter os dados existentes.</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-outline" style="width:100%;justify-content:center;" onclick="document.getElementById('inp-import').click()">📥 Selecionar Arquivo de Backup</button>
+                <input type="file" id="inp-import" accept=".json" style="display:none;" onchange="importarBackup(this)">
+                <div id="import-info" style="font-size:11px;color:var(--mist);text-align:center;min-height:16px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="alert-box alert-gold" style="margin-top:16px;margin-bottom:0;">
+          <span class="ico">💡</span>
+          <div style="font-size:12px;line-height:1.7;">
+            <strong>Dica para dois usuários:</strong><br>
+            1. Usuário A faz o cadastro → clica em <strong>Exportar</strong> → salva o <code style="font-size:11px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:3px;">backup_OC.json</code> na pasta compartilhada<br>
+            2. Usuário B abre o sistema → vai em Configurações → clica em <strong>Importar</strong> → seleciona o arquivo<br>
+            3. Pronto — os dois estão sincronizados
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══ MODAIS ══ -->
+
+<div class="mo" id="mo-ordem-edit">
+  <div class="mob">
+    <div class="moh">📋 Editar Ordem <span id="mo-ord-num"></span> <button onclick="closeMo('mo-ordem-edit')">✕</button></div>
+    <div class="mobb">
+      <p style="font-size:13px;color:var(--steel);margin-bottom:16px;">Os campos da ordem foram carregados no formulário. Clique em <strong>Ir para o Formulário</strong> para editar e salvar.</p>
+      <div style="background:var(--frost);border:1px solid var(--wire);border-radius:var(--r);padding:12px 14px;font-size:13px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <div><span style="color:var(--mist);font-size:11px;">PRODUTO</span><br><strong id="mo-ord-prod">—</strong></div>
+          <div><span style="color:var(--mist);font-size:11px;">DATA</span><br><strong id="mo-ord-data">—</strong></div>
+          <div><span style="color:var(--mist);font-size:11px;">MOTORISTA</span><br><strong id="mo-ord-mot">—</strong></div>
+          <div><span style="color:var(--mist);font-size:11px;">DESTINO</span><br><strong id="mo-ord-dest">—</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="mof">
+      <button class="btn btn-outline" onclick="closeMo('mo-ordem-edit')">Cancelar</button>
+      <button class="btn btn-gold" onclick="irParaEdicaoOrdem()">✏️ Ir para o Formulário</button>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="mo-motorista">
+  <div class="mob">
+    <div class="moh">👤 Motorista <button onclick="closeMo('mo-motorista')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="mot-id">
+      <div class="fg" style="gap:11px;">
+        <div class="fg-g"><label>Nome Completo *</label><input type="text" id="mot-nome" placeholder="Nome do motorista"></div>
+        
+        <div class="fg-g"><label>Tipo de Documento</label><select id="mot-tipo"><option>CPF</option><option>CNH</option><option>RG</option></select></div>
+        <div class="fg-g"><label>Número do Documento</label><input type="text" id="mot-doc" placeholder="000.000.000-00" oninput="maskDocumento(this,'mot-tipo')"></div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-motorista')">Cancelar</button><button class="btn btn-gold" onclick="_salvarMotorista()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-placa">
+  <div class="mob">
+    <div class="moh">🚗 Placa <button onclick="closeMo('mo-placa')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="plc-id">
+      <div class="fg-g"><label>Placa *</label><input type="text" id="plc-placa" placeholder="AAA-0000" maxlength="8" oninput="this.value=this.value.toUpperCase()"></div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-placa')">Cancelar</button><button class="btn btn-gold" onclick="_salvarPlaca()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-prod">
+  <div class="mob">
+    <div class="moh">🧪 Produto <button onclick="closeMo('mo-prod')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="pe-id">
+      <div class="fg" style="gap:11px;">
+        <div class="fg-g"><label>Nome *</label><input type="text" id="pe-nome" placeholder="Ex: ANIDRO"></div>
+        <div class="fg-g"><label>Descrição</label><textarea id="pe-desc" style="min-height:50px;" placeholder="Opcional"></textarea></div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-prod')">Cancelar</button><button class="btn btn-gold" onclick="_salvarProd()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-usina">
+  <div class="mob">
+    <div class="moh">🏭 Usina <button onclick="closeMo('mo-usina')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="ue-id">
+      <div class="fg" style="gap:11px;">
+        <div class="fg-g"><label>Nome da Usina *</label><input type="text" id="ue-nome" placeholder="Ex: COFCO INTERNATIONAL BRASIL"></div>
+        <div class="fg-g">
+          <label>CNPJs</label>
+          <div style="display:flex;gap:7px;">
+            <input type="text" id="ue-cnpj" placeholder="00.000.000/0000-00" style="flex:1;" oninput="maskCNPJ(this)">
+            <input type="text" id="ue-fil" placeholder="Filial (opcional)" style="flex:1;">
+            <button class="btn btn-dark btn-sm" onclick="addCnpj('u')">+</button>
+          </div>
+          <div class="cnpj-list" id="ue-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-usina')">Cancelar</button><button class="btn btn-gold" onclick="_salvarUsina()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-transp">
+  <div class="mob">
+    <div class="moh">🚛 Transportadora <button onclick="closeMo('mo-transp')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="te-id">
+      <div class="fg" style="gap:11px;">
+        <div class="fg-g"><label>Nome *</label><input type="text" id="te-nome" placeholder="Ex: ALEMANHA"></div>
+        <div class="fg-g">
+          <label>CNPJs / Filiais</label>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <input type="text" id="te-cnpj" placeholder="00.000.000/0000-00" style="flex:1;min-width:140px;" oninput="maskCNPJ(this)">
+            <input type="text" id="te-fil" placeholder="Filial / id" style="flex:1;min-width:120px;">
+            <button class="btn btn-dark btn-sm" onclick="addCnpj('t')">+</button>
+          </div>
+          <div class="cnpj-list" id="te-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-transp')">Cancelar</button><button class="btn btn-gold" onclick="_salvarTransp()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-destino">
+  <div class="mob mob-wide">
+    <div class="moh">📍 Destino <button onclick="closeMo('mo-destino')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="de-id">
+      <div class="fg fg-2" style="gap:11px;">
+        <div class="fg-g s2"><label>Nome *</label><input type="text" id="de-nome" placeholder="Ex: HORA CANDEIAS"></div>
+        <div class="fg-g">
+          <label>CNPJs</label>
+          <div style="display:flex;gap:7px;">
+            <input type="text" id="de-cnpj" placeholder="00.000.000/0000-00" style="flex:1;" oninput="maskCNPJ(this)">
+            <input type="text" id="de-fil" placeholder="Filial" style="flex:1;">
+            <button class="btn btn-dark btn-sm" onclick="addCnpj('d')">+</button>
+          </div>
+          <div class="cnpj-list" id="de-list"></div>
+        </div>
+        <div class="fg-g s2"><label>Endereço Completo</label><input type="text" id="de-end" placeholder="Rua, nº, bairro, CEP, Cidade-UF"></div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-destino')">Cancelar</button><button class="btn btn-gold" onclick="_salvarDestino()">💾 Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-bloq">
+  <div class="mob">
+    <div class="moh">🚫 Motorista Bloqueado <button onclick="closeMo('mo-bloq')">✕</button></div>
+    <div class="mobb">
+      <input type="hidden" id="bl-id">
+      <div class="fg" style="gap:11px;">
+        <div class="fg-g"><label>Nome *</label><input type="text" id="bl-nome" placeholder="Nome completo"></div>
+        <div class="fg-g"><label>CPF / CNH</label><input type="text" id="bl-doc" placeholder="Documento"></div>
+        <div class="fg-g"><label>Motivo</label><textarea id="bl-obs" style="min-height:56px;" placeholder="Motivo do bloqueio..."></textarea></div>
+        <div class="fg-g"><label>Data</label><input type="date" id="bl-data"></div>
+      </div>
+    </div>
+    <div class="mof"><button class="btn btn-outline" onclick="closeMo('mo-bloq')">Cancelar</button><button class="btn btn-red" onclick="_salvarBloq()">🚫 Bloquear</button></div>
+  </div>
+</div>
+
+
+<div class="mo mo-confirm" id="mo-confirm">
+  <div class="mob">
+    <div class="mobb" style="padding:24px;">
+      <div class="confirm-icon" id="confirm-icon">⚠️</div>
+      <div class="confirm-msg" id="confirm-msg"></div>
+    </div>
+    <div class="mof">
+      <button class="btn btn-outline" onclick="closeMo('mo-confirm');_confirmReject&&_confirmReject()">Cancelar</button>
+      <button class="btn btn-red" id="confirm-ok-btn" onclick="closeMo('mo-confirm');_confirmResolve&&_confirmResolve()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  IndexedDB
+// ════════════════════════════════════════════════════════════════
+const DB_NAME = 'OC_DB';
+const DB_VER  = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      const stores = {
+        motoristas:'id', placas:'id', produtos:'id', usinas:'id',
+        transp:'id', destinos:'id', ordens:'id', bloqueados:'id',
+      };
+      for (const [name, key] of Object.entries(stores)) {
+        if (!d.objectStoreNames.contains(name)) {
+          const store = d.createObjectStore(name, {keyPath: key, autoIncrement: true});
+          if (name === 'motoristas') store.createIndex('nome', 'nome', {unique: false});
+          if (name === 'placas')     store.createIndex('placa', 'placa', {unique: true});
+          if (name === 'ordens')     store.createIndex('codigo', 'codigo', {unique: true});
+        }
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+function dbGetAll(store) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror   = () => reject(req.error);
+  });
+}
+function dbGet(store, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror   = () => reject(req.error);
+  });
+}
+function dbPut(store, item) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).put(item);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror   = () => reject(req.error);
+  });
+}
+function dbDelete(store, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror   = () => reject(req.error);
+  });
+}
+
+function nextSeq() {
+  let s = parseInt(localStorage.getItem('oc_seq') || '5600') + 1;
+  localStorage.setItem('oc_seq', s);
+  return s;
+}
+
+
+async function seed() {
+  const [prods, usinas, transp, dest] = await Promise.all([
+    dbGetAll('produtos'), dbGetAll('usinas'), dbGetAll('transp'), dbGetAll('destinos')
+  ]);
+
+  if (!prods.length) {
+    for (const p of [
+      {nome:'ANIDRO', desc:'Etanol Anidro Combustível'},
+      {nome:'HIDRATADO', desc:'Etanol Hidratado Combustível'},
+      {nome:'AÇÚCAR VHP', desc:'Very High Polarization'},
+      {nome:'MELAÇO', desc:'Sub-produto da cana'},
+    ]) await dbPut('produtos', p);
+  }
+  if (!usinas.length) {
+    await dbPut('usinas', {nome:'COFCO INTERNATIONAL BRASIL', cnpjs:[{cnpj:'06.315.338/0150-60',filial:'Filial BA'},{cnpj:'06.315.338/0001-60',filial:'Matriz SP'}]});
+    await dbPut('usinas', {nome:'VITERRA BIOENERGIA S.A.', cnpjs:[{cnpj:'68.316.801/0001-02',filial:'Matriz'}]});
+  }
+  if (!transp.length) {
+    await dbPut('transp', {nome:'ALEMANHA', cnpjs:[{cnpj:'14.788.455/0001-28',filial:'Matriz'}]});
+    await dbPut('transp', {nome:'L E L DAMASCENO TRANSPORTES E SERVIÇOS', cnpjs:[{cnpj:'32.699.542/0001-90',filial:'Matriz'},{cnpj:'32.699.542/0002-71',filial:'Filial SP'}]});
+  }
+  if (!dest.length) {
+    await dbPut('destinos', {nome:'HORA CANDEIAS', cnpjs:[{cnpj:'02.299.645/0002-83',filial:''}], endereco:'CONDOMÍNIO PHL: RUA BENTO GONÇALVES, SN, DIST. POLO COMBUST.  CEP 43813-000, CANDEIAS-BA.'});
+  }
+  if (!localStorage.getItem('oc_cfg')) {
+    localStorage.setItem('oc_cfg', JSON.stringify({
+      resp:'Kaique Rangel', cargo:'Suprimentos', cidade:'Feira de Santana',
+      respEmail:'', respWpp:'', respRamal:'',
+      empresa:'HORA DISTRIBUIDORA DE PETRÓLEO LTDA',
+      email:'suprimentos@horadistribuidora.com.br',
+      aviso:'"Informamos que qualquer irregularidade no veículo/tanque detectada no check list de descarga na base da PHL, ou na base determinada pela Hora Distribuidora para descarga, culminará com a retenção do mesmo para descarga após o expediente normal da trabalho (17h), com todos os custos de horas extras relacionados a esta operação correndo por conta do transportador".'
+    }));
+  }
+}
+
+
+let _confirmResolve = null;
+let _confirmReject  = null;
+
+function confirmDialog(msg, icon = '🗑', okLabel = 'Confirmar', okClass = 'btn-red') {
+  return new Promise((resolve, reject) => {
+    _confirmResolve = resolve;
+    _confirmReject  = reject;
+    document.getElementById('confirm-msg').innerHTML  = msg;
+    document.getElementById('confirm-icon').textContent = icon;
+    const btn = document.getElementById('confirm-ok-btn');
+    btn.textContent = okLabel;
+    btn.className   = `btn ${okClass}`;
+    openMo('mo-confirm');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  NAVEGAÇÃO
+// ════════════════════════════════════════════════════════════════
+const pgTitles = {
+  'pg-ordem':      'Nova <span>Ordem</span>',
+  'pg-lista':      'Ordens <span>Salvas</span>',
+  'pg-motoristas': 'Cadastro de <span>Motoristas</span>',
+  'pg-placas':     'Cadastro de <span>Placas</span>',
+  'pg-prods':      'Cadastro de <span>Produtos</span>',
+  'pg-usinas':     'Cadastro de <span>Usinas</span>',
+  'pg-transp':     'Cadastro de <span>Transportadoras</span>',
+  'pg-destinos':   'Cadastro de <span>Destinos</span>',
+  'pg-bloqueados': 'Motoristas <span>Bloqueados</span>',
+  'pg-config':     'Configurações do <span>PDF</span>',
+};
+
+function navTo(tab) {
+  document.querySelectorAll('.sb-item').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  const pg = tab.dataset.pg;
+  document.getElementById(pg).classList.add('active');
+  document.getElementById('tb-title').innerHTML = pgTitles[pg] || '';
+  const renderMap = {
+    'pg-lista':      renderOrdens,
+    'pg-motoristas': renderMotoristas,
+    'pg-placas':     renderPlacas,
+    'pg-prods':      renderProds,
+    'pg-usinas':     renderUsinas,
+    'pg-transp':     renderTransp,
+    'pg-destinos':   renderDestinos,
+    'pg-bloqueados': renderBloqueados,
+    'pg-config':     loadCfg,
+  };
+  if (renderMap[pg]) renderMap[pg]();
+}
+
+function goNova() {
+  limpar();
+  _ativarPaginaOrdem();
+  const t = document.getElementById('form-ordem-title');
+  if (t) t.innerHTML = 'Nova <span>Ordem</span>';
+}
+
+function _ativarPaginaOrdem() {
+  const tab = document.querySelector('[data-pg=pg-ordem]');
+  document.querySelectorAll('.sb-item').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('pg-ordem').classList.add('active');
+  document.getElementById('tb-title').innerHTML = pgTitles['pg-ordem'];
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FUZZY SEARCH
+// ════════════════════════════════════════════════════════════════
+function normalize(s) {
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function fuzzyScore(q, t) {
+  if (!q) return 1;
+  q = normalize(q); t = normalize(t);
+  if (t.includes(q)) return 100 - t.indexOf(q);
+  let qi=0, score=0, last=-1;
+  for (let i=0; i<t.length && qi<q.length; i++) {
+    if (t[i]===q[qi]) { score += (i-last===1?10:1); last=i; qi++; }
+  }
+  return qi===q.length ? score : -1;
+}
+function highlight(text, q) {
+  if (!q) return text;
+  const qn=normalize(q), tn=normalize(text);
+  const i=tn.indexOf(qn);
+  if (i>=0) return text.slice(0,i)+'<span class="hl">'+text.slice(i,i+q.length)+'</span>'+text.slice(i+q.length);
+  let r='', qi=0;
+  for (const c of text) {
+    const cn=normalize(c);
+    if (qi<qn.length && cn===qn[qi]) { r+='<span class="hl">'+c+'</span>'; qi++; } else r+=c;
+  }
+  return r;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MELHORIA: DEBOUNCE HELPER
+// ════════════════════════════════════════════════════════════════
+function debounce(fn, delay = 180) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  AUTOCOMPLETE ENGINE — com debounce nas queries ao IndexedDB
+// ════════════════════════════════════════════════════════════════
+function setupAC(inputId, listId, fetchItems, onSelect) {
+  const inp = document.getElementById(inputId);
+  const lst = document.getElementById(listId);
+  if (!inp || !lst) return;
+  let idx = -1, scored = [];
+
+  
+  let _selectedFromList = false;
+
+  const doRender = async () => {
+    const q = inp.value.trim();
+    const items = await fetchItems();
+    scored = items
+      .map(it => ({...it, _s: fuzzyScore(q, it.label)}))
+      .filter(it => it._s > 0)
+      .sort((a,b) => b._s - a._s)
+      .slice(0, 12);
+    if (!scored.length) {
+      lst.innerHTML = `<div class="ace">Nenhum resultado${q?' para "'+q+'"':''}</div>`;
+    } else {
+      lst.innerHTML = scored.map((it,i) =>
+        `<div class="aci" data-i="${i}">
+          <div>${highlight(it.label, q)}</div>
+          ${it.sub ? `<div class="sub">${it.sub}</div>` : ''}
+        </div>`).join('');
+      lst.querySelectorAll('.aci').forEach((el,i) => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          _selectedFromList = true; // marca que veio do AC
+          onSelect(scored[i]);
+          lst.classList.remove('open');
+          idx = -1;
+        });
+      });
+    }
+    lst.classList.toggle('open', q.length > 0 || items.length > 0);
+  };
+
+  
+  const renderDebounced = debounce(doRender, 180);
+
+  function hilight(its) {
+    its.forEach((it,i) => it.classList.toggle('sel', i===idx));
+    if (idx>=0) its[idx].scrollIntoView({block:'nearest'});
+  }
+
+  inp.addEventListener('input',  () => { idx=-1; _selectedFromList=false; renderDebounced(); });
+  inp.addEventListener('focus',  () => { idx=-1; doRender(); }); // focus: sem debounce (abertura imediata)
+  inp.addEventListener('keydown', e => {
+    const its = lst.querySelectorAll('.aci');
+    if (e.key==='ArrowDown') { idx=Math.min(idx+1, its.length-1); hilight(its); e.preventDefault(); }
+    else if (e.key==='ArrowUp') { idx=Math.max(idx-1, 0); hilight(its); e.preventDefault(); }
+    else if (e.key==='Enter' && idx>=0) {
+     
+      _selectedFromList = true;
+      its[idx].click();
+      e.preventDefault();
+    }
+    else if (e.key==='Enter' && idx===-1) {
+      
+      lst.classList.remove('open');
+      e.preventDefault();
+      const sugerirMap = {
+        'o-usina':     sugerirCadastroUsina,
+        'o-transp':    sugerirCadastroTransp,
+        'o-motorista': sugerirCadastroMotorista,
+        'o-pc': () => sugerirCadastroPlaca(inp),
+        'o-c1': () => sugerirCadastroPlaca(inp),
+        'o-c2': () => sugerirCadastroPlaca(inp),
+        'o-c3': () => sugerirCadastroPlaca(inp),
+      };
+      const fn = sugerirMap[inputId];
+      if (fn) fn();
+    }
+    else if (e.key==='Escape') lst.classList.remove('open');
+  });
+  document.addEventListener('click', e => {
+    if (!inp.contains(e.target) && !lst.contains(e.target)) lst.classList.remove('open');
+  });
+
+  // Expõe a flag para os handlers de blur
+  inp._acSelectedFromList = () => {
+    const v = _selectedFromList;
+    _selectedFromList = false;
+    return v;
+  };
+}
+
+function initAutocompletes() {
+  setupAC('o-prod','ac-prod',
+    () => dbGetAll('produtos').then(r => r.map(p => ({id:p.id, label:p.nome, sub:p.desc}))),
+    it => { document.getElementById('o-prod').value = it.label; }
+  );
+  setupAC('o-usina','ac-usina',
+    () => dbGetAll('usinas').then(r => r.map(u => ({id:u.id, label:u.nome, sub:u.cnpjs.map(c=>c.cnpj).join(' | '), _c:u.cnpjs}))),
+    it => {
+      document.getElementById('o-usina').value = it.label;
+      document.getElementById('o-cnpj-usina').innerHTML =
+        it._c.map(c=>`<option value="${c.cnpj}">${c.cnpj}${c.filial?' — '+c.filial:''}</option>`).join('');
+    }
+  );
+  setupAC('o-transp','ac-transp',
+    () => dbGetAll('transp').then(r => r.map(t => ({id:t.id, label:t.nome, sub:t.cnpjs.map(c=>c.cnpj+(c.filial?' ('+c.filial+')':'')).join(' | '), _c:t.cnpjs}))),
+    it => {
+      document.getElementById('o-transp').value = it.label;
+      document.getElementById('o-cnpj-transp').innerHTML =
+        it._c.map(c=>`<option value="${c.cnpj}">${c.cnpj}${c.filial?' — '+c.filial:''}</option>`).join('');
+    }
+  );
+  setupAC('o-motorista','ac-motorista',
+    () => dbGetAll('motoristas').then(r => r.map(m => ({id:m.id, label:m.nome, sub:m.tipo+' · '+m.doc, _tipo:m.tipo, _doc:m.doc}))),
+    it => {
+      document.getElementById('o-motorista').value = it.label;
+      document.getElementById('o-docTipo').value   = it._tipo || 'CPF';
+      document.getElementById('o-docNum').value    = it._doc  || '';
+      checkMotoristaBloqueado();
+    }
+  );
+  const placaFetch = () => dbGetAll('placas').then(r => r.map(p => ({id:p.id, label:p.placa})));
+  const placaSel   = id => it => { document.getElementById(id).value = it.label; };
+  setupAC('o-pc','ac-pc',   placaFetch, placaSel('o-pc'));
+  setupAC('o-c1','ac-c1',   placaFetch, placaSel('o-c1'));
+  setupAC('o-c2','ac-c2',   placaFetch, placaSel('o-c2'));
+  setupAC('o-c3','ac-c3',   placaFetch, placaSel('o-c3'));
+  setupAC('o-destino','ac-destino',
+    () => dbGetAll('destinos').then(r => r.map(d => ({id:d.id, label:d.nome, sub:d.cnpjs.map(c=>c.cnpj).join(' | '), _c:d.cnpjs, _end:d.endereco}))),
+    it => {
+      document.getElementById('o-destino').value = it.label;
+      document.getElementById('o-end').value     = it._end || '';
+      document.getElementById('o-cnpj-destino').innerHTML =
+        it._c.map(c=>`<option value="${c.cnpj}">${c.cnpj}${c.filial?' — '+c.filial:''}</option>`).join('');
+    }
+  );
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ALERTA MOTORISTA BLOQUEADO
+// ════════════════════════════════════════════════════════════════
+async function checkMotoristaBloqueado() {
+  const nome = (document.getElementById('o-motorista').value || '').trim();
+  const alrt = document.getElementById('alert-motorista-bloqueado');
+  const motivo = document.getElementById('alert-bloq-motivo');
+  if (!nome) { alrt.classList.remove('show'); return; }
+  const bloqueados = await dbGetAll('bloqueados');
+  const found = bloqueados.find(b =>
+    normalize(b.nome).includes(normalize(nome)) || normalize(nome).includes(normalize(b.nome))
+  );
+  if (found) {
+    alrt.classList.add('show');
+    motivo.textContent = found.obs ? `Motivo: ${found.obs}` : '';
+  } else {
+    alrt.classList.remove('show');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ORDEM CRUD
+// ════════════════════════════════════════════════════════════════
+const gv = id => document.getElementById(id)?.value?.trim() || '';
+
+function limpar() {
+  ['o-cod','o-prod','o-usina','o-pedido','o-data','o-transp',
+   'o-motorista','o-docNum','o-pc','o-c1','o-c2','o-c3',
+   'o-cap','o-destino','o-end','o-obs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value='';
+  });
+  document.getElementById('o-cnpj-usina').innerHTML   = '<option value="">— selecione a usina —</option>';
+  document.getElementById('o-cnpj-transp').innerHTML  = '<option value="">— selecione —</option>';
+  document.getElementById('o-cnpj-destino').innerHTML = '<option value="">— selecione o destino —</option>';
+  document.getElementById('o-docTipo').value = 'CPF';
+  document.getElementById('alert-motorista-bloqueado').classList.remove('show');
+  document.getElementById('o-data').value = new Date().toISOString().split('T')[0];
+}
+
+
+async function salvarOrdem() {
+  if (!gv('o-prod'))  { toast('Informe o produto!', true); return; }
+  if (!gv('o-usina')) { toast('Informe a usina!', true); return; }
+
+  const codEl    = document.getElementById('o-cod');
+  const codAtual = codEl.value ? parseInt(codEl.value) : null;
+
+  
+  const cod = codAtual || nextSeq();
+
+  const ord = {
+    id: cod, codigo: cod,
+    produto: gv('o-prod'), usina: gv('o-usina'), cnpj_usina: gv('o-cnpj-usina'),
+    pedido: gv('o-pedido'), data: gv('o-data'),
+    transportadora: gv('o-transp'), cnpj_transp: gv('o-cnpj-transp'),
+    motorista: gv('o-motorista'), doc_tipo: gv('o-docTipo'), doc_num: gv('o-docNum'),
+    placa_cavalo: gv('o-pc'), placa_carreta1: gv('o-c1'),
+    placa_carreta2: gv('o-c2'), placa_carreta3: gv('o-c3'),
+    
+    capacidade: gv('o-cap'),
+    destino: gv('o-destino'), cnpj_destino: gv('o-cnpj-destino'), endereco: gv('o-end'),
+    obs: gv('o-obs'),
+    criadoEm: new Date().toISOString(),
+  };
+  await dbPut('ordens', ord);
+  codEl.value = cod;
+  await atualizarContadores();
+  toast('Ordem #'+cod+' salva!');
+}
+
+async function editarOrdem(id) {
+  const o = await dbGet('ordens', id); if (!o) return;
+  window._ordemEditandoId = id; // BUG 5: só define _ordemEditandoId APÓS buscar do banco com sucesso
+  const fmtD = d => { if(!d)return'—'; const[y,m,dd]=d.split('-'); return`${dd}/${m}/${y}`; };
+  document.getElementById('mo-ord-num').textContent  = ' #' + o.codigo;
+  document.getElementById('mo-ord-prod').textContent = o.produto   || '—';
+  document.getElementById('mo-ord-data').textContent = fmtD(o.data);
+  document.getElementById('mo-ord-mot').textContent  = o.motorista || '—';
+  document.getElementById('mo-ord-dest').textContent = o.destino   || '—';
+  openMo('mo-ordem-edit');
+}
+
+async function irParaEdicaoOrdem() {
+  
+  const id = window._ordemEditandoId;
+  closeMo('mo-ordem-edit');
+
+ 
+  if (!id) { toast('Nenhuma ordem selecionada para edição.', true); return; }
+
+  const o = await dbGet('ordens', id);
+  if (!o) { toast('Ordem não encontrada.', true); return; }
+
+  _ativarPaginaOrdem();
+
+  const s = (eid, val) => { const el=document.getElementById(eid); if(el) el.value=val||''; };
+  s('o-cod',       o.codigo);
+  s('o-prod',      o.produto);
+  s('o-usina',     o.usina);
+  s('o-pedido',    o.pedido);
+  s('o-data',      o.data);
+  s('o-transp',    o.transportadora);
+  s('o-motorista', o.motorista);
+  s('o-docNum',    o.doc_num);
+  s('o-pc',        o.placa_cavalo);
+  s('o-c1',        o.placa_carreta1);
+  s('o-c2',        o.placa_carreta2);
+  s('o-c3',        o.placa_carreta3);
+  s('o-cap',       o.capacidade);
+  s('o-destino',   o.destino);
+  s('o-end',       o.endereco);
+  s('o-obs',       o.obs);
+  document.getElementById('o-docTipo').value = o.doc_tipo || 'CPF';
+
+  const selCnpj = (selId, cnpjSalvo, cnpjs) => {
+    const el = document.getElementById(selId); if (!el) return;
+    if (cnpjs && cnpjs.length) {
+      el.innerHTML = cnpjs.map(c =>
+        `<option value="${c.cnpj}"${c.cnpj===cnpjSalvo?' selected':''}>${c.cnpj}${c.filial?' — '+c.filial:''}</option>`
+      ).join('');
+    } else if (cnpjSalvo) {
+      el.innerHTML = `<option value="${cnpjSalvo}" selected>${cnpjSalvo}</option>`;
+    } else {
+      el.innerHTML = '<option value="">— sem CNPJ —</option>';
+    }
+  };
+
+  const [usinas, transp, destinos] = await Promise.all([
+    dbGetAll('usinas'), dbGetAll('transp'), dbGetAll('destinos')
+  ]);
+  selCnpj('o-cnpj-usina',   o.cnpj_usina,   usinas.find(x=>x.nome===o.usina)?.cnpjs);
+  selCnpj('o-cnpj-transp',  o.cnpj_transp,  transp.find(x=>x.nome===o.transportadora)?.cnpjs);
+  selCnpj('o-cnpj-destino', o.cnpj_destino, destinos.find(x=>x.nome===o.destino)?.cnpjs);
+
+  await checkMotoristaBloqueado();
+  const t = document.getElementById('form-ordem-title');
+  if (t) t.innerHTML = 'Editar <span>Ordem #' + o.codigo + '</span>';
+  document.getElementById('pg-ordem')?.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+async function excluirOrdem(id) {
+  try {
+    await confirmDialog(`Excluir a ordem <strong>#${id}</strong>? Esta ação não pode ser desfeita.`, '🗑', 'Excluir', 'btn-red');
+    await dbDelete('ordens', id);
+    renderOrdens();
+    await atualizarContadores();
+    toast('Ordem excluída.');
+  } catch(e) { /* cancelado */ }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PDF
+// ════════════════════════════════════════════════════════════════
+function fmtDate(d) { if(!d)return''; const[y,m,dd]=d.split('-'); return`${dd}/${m}/${y}`; }
+function fmtExtenso(d) {
+  if(!d)return'';
+  try{
+    const dt=new Date(d+'T12:00:00');
+    const dias=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+    const mes=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    return`${dias[dt.getDay()]}, ${dt.getDate()} de ${mes[dt.getMonth()]} de ${dt.getFullYear()}`;
+  }catch(e){return d;}
+}
+
+async function gerarPDF() {
+  if (!gv('o-prod'))  { toast('Informe o produto!', true); return; }
+  if (!gv('o-usina')) { toast('Informe a usina!', true); return; }
+  await salvarOrdem();
+  const cod = parseInt(document.getElementById('o-cod').value);
+  await _buildPDF(await dbGet('ordens', cod));
+}
+
+async function gerarPDFOrdem(id) {
+  const o = await dbGet('ordens', id); if(!o) return;
+  await _buildPDF(o);
+}
+
+async function _buildPDF(o) {
+  if (!o) { toast('Erro ao carregar ordem.', true); return; }
+  const cfg      = JSON.parse(localStorage.getItem('oc_cfg') || '{}');
+  const logoData = localStorage.getItem('oc_logo') || null;
+  const {jsPDF}  = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const PW=210, PH=297, ML=16, MR=16, CW=PW-ML-MR;
+  let y = 10;
+
+  const sf  = (st,sz) => { doc.setFont('helvetica',st); doc.setFontSize(sz); };
+  const sc  = hex => { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); doc.setTextColor(r,g,b); };
+  const sfi = hex => { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); doc.setFillColor(r,g,b); };
+  const sdr = hex => { const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); doc.setDrawColor(r,g,b); };
+  const hl  = (x1,y1,x2,lw=0.3,col='#CCCCCC') => { sdr(col); doc.setLineWidth(lw); doc.line(x1,y1,x2,y1); };
+
+  function fBox(x,bY,w,h,label,value,ls=5.5,vs=9) {
+    sdr('#CCCCCC'); doc.setLineWidth(0.25); sfi('#FFFFFF');
+    doc.rect(x,bY,w,h,'FD');
+    sf('bold',ls); sc('#888888'); doc.text(label.toUpperCase(),x+1.5,bY+3);
+    sf('bold',vs); sc('#000000');
+    if(value){ const vl=doc.splitTextToSize(String(value),w-3); doc.text(vl[0]||'',x+1.5,bY+h-2.5); }
+  }
+
+  async function addImg(data,x,iy,maxW,maxH) {
+    if(!data)return null;
+    try{
+      const type=data.startsWith('data:image/png')?'PNG':'JPEG';
+      const tmp=new Image(); tmp.src=data;
+      await new Promise(r=>{tmp.onload=r;tmp.onerror=r;});
+      const ratio=tmp.naturalWidth/tmp.naturalHeight;
+      let w=maxW, h=w/ratio; if(h>maxH){h=maxH;w=h*ratio;}
+      doc.addImage(data,type,x,iy,w,h);
+      return{w,h};
+    }catch(e){return null;}
+  }
+
+  sfi('#E8A020'); doc.rect(0,0,PW,2,'F');
+
+  const logoRes = await addImg(logoData, ML, y, 40, 14);
+  const logoW   = logoRes ? logoRes.w : 0;
+  const txtX    = logoData ? ML+logoW+5 : PW/2;
+  const align   = logoData ? 'left' : 'center';
+
+  sf('bold',12); sc('#0F1117');
+  doc.text(cfg.empresa||'HORA DISTRIBUIDORA DE PETRÓLEO LTDA', txtX, y+6, {align});
+  sf('normal',7.5); sc('#666666');
+  doc.text(cfg.email||'', txtX, y+11, {align});
+  y += 20;
+
+  hl(ML,y,PW-MR,0.8,'#0F1117'); y+=6;
+
+  sf('bold',16); sc('#0F1117');
+  doc.text('ORDEM DE CARREGAMENTO', PW/2, y, {align:'center'});
+  const nW=26,nH=9,nX=PW-MR-nW,nY=y-8;
+  sfi('#E8A020'); sdr('#E8A020'); doc.rect(nX,nY,nW,nH,'FD');
+  sf('bold',13); doc.setTextColor(255,255,255);
+  doc.text(String(o.codigo), nX+nW/2, nY+6.3, {align:'center'});
+
+  y+=5; hl(ML,y,PW-MR,0.4,'#CCCCCC'); y+=7;
+
+  sf('bold',9); sc('#0F1117'); doc.text('À',ML,y);
+  sf('bold',10); doc.text(o.usina||'', ML+7, y);
+  sf('bold',7); sc('#666666'); doc.text('CNPJ', PW-MR-52, y);
+  sf('bold',9); sc('#0F1117'); doc.text(o.cnpj_usina||'', PW-MR-43, y);
+  y+=2; hl(ML,y,PW-MR,0.25); y+=6;
+
+  sf('italic',8.5); sc('#333333');
+  doc.text('Prezados senhores,', ML, y); y+=5.5;
+  doc.text('Atendendo à solicitação desta empresa,', ML, y); y+=7;
+
+  sf('normal',9); sc('#444444'); doc.text('Autorizamos a', ML, y);
+  sf('bold',10); sc('#0F1117'); doc.text(o.usina||'', ML+30, y); y+=7;
+
+  sf('normal',9); sc('#444444'); doc.text('Carregar:', ML, y);
+  // BUG 2 CORRIGIDO: exibe capacidade com " L" apenas na renderização do PDF
+  sf('bold',11); sc('#0F1117'); doc.text(o.capacidade ? o.capacidade + ' L' : '', ML+21, y);
+  sf('normal',9); sc('#444444'); doc.text('Produto:', ML+62, y);
+  sf('bold',11); sc('#E8A020'); doc.text(o.produto||'', ML+78, y); y+=7;
+
+  sf('normal',9); sc('#444444'); doc.text('Por intermédio da Transportadora', ML, y);
+  sf('bold',10); sc('#0F1117'); doc.text(o.transportadora||'', ML+64, y);
+  y+=3; hl(ML,y,PW-MR,0.25); y+=5;
+
+  const bH=12, gap=1.5;
+  const wPed=30, wP=(CW-wPed-gap*3)/3;
+  fBox(ML,y,wPed,bH,'PEDIDO',o.pedido||'');
+  fBox(ML+wPed+gap,y,wP,bH,'PLACA CAVALO',o.placa_cavalo||'');
+  fBox(ML+wPed+gap+wP+gap,y,wP,bH,'PLACA CARRETA 1',o.placa_carreta1||'');
+  fBox(ML+wPed+gap+wP*2+gap*2,y,wP,bH,'PLACA CARRETA 2',o.placa_carreta2||'');
+  y+=bH+gap;
+
+  fBox(ML,y,wP,bH,'PLACA CARRETA 3',o.placa_carreta3||'');
+  fBox(ML+wP+gap,y,wP,bH,'CAPACIDADE',o.capacidade ? o.capacidade+' L' : '');
+  y+=bH+gap;
+
+  fBox(ML,y,CW,bH,'MOTORISTA',(o.motorista||'').toUpperCase(),5.5,10);
+  y+=bH+gap;
+
+  fBox(ML,y,25,bH,'DOCUMENTO ID',o.doc_tipo||'CPF');
+  fBox(ML+26,y,50,bH,'Nº ID',o.doc_num||'');
+  y+=bH+gap;
+
+  fBox(ML,y,95,bH,'TRANSPORTADORA',(o.transportadora||'').toUpperCase());
+  fBox(ML+96,y,CW-96,bH,'CNPJ',o.cnpj_transp||'');
+  y+=bH+gap;
+
+  fBox(ML,y,60,bH,'PREVISÃO DE CARREGAMENTO',fmtDate(o.data));
+  y+=bH+6;
+
+  hl(ML,y,PW-MR,0.3); y+=5;
+  sf('normal',8.5); sc('#333333');
+  doc.text(`${cfg.cidade||'Feira de Santana'},`, ML, y);
+  sf('bold',9); sc('#0F1117');
+  doc.text(fmtExtenso(o.data), PW/2, y, {align:'center'});
+  y+=9;
+
+  hl(ML,y,PW-MR,0.3); y+=5;
+  sf('bold',10.5); sc('#0F1117'); doc.text('Descarregar e Faturar para:', ML, y); y+=7;
+  sf('bold',10); doc.text((o.destino||'').toUpperCase(), ML, y);
+  sf('bold',7); sc('#666666'); doc.text('CNPJ', PW-MR-55, y);
+  sf('bold',9); sc('#0F1117'); doc.text(o.cnpj_destino||'', PW-MR-45, y); y+=6;
+
+  if (o.endereco) {
+    sf('normal',8.5); sc('#333333');
+    const el=doc.splitTextToSize(o.endereco, CW);
+    el.forEach((ln,i) => doc.text(ln, ML, y+i*4.5));
+    y+=el.length*4.5+3;
+  } else y+=3;
+
+  if (o.obs) {
+    sf('bold',8); sc('#555555'); doc.text('OBS:', ML, y);
+    sf('normal',8); sc('#333333');
+    const ol=doc.splitTextToSize(o.obs, CW-10);
+    ol.forEach((ln,i) => doc.text(ln, ML+10, y+i*4));
+    y+=ol.length*4+4;
+  }
+
+  const av = cfg.aviso||'';
+  if (av) {
+    y+=2;
+    const al=doc.splitTextToSize(av, CW-5);
+    const ah=al.length*3.8+7;
+    sfi('#FFF5F5'); sdr('#C0392B'); doc.setLineWidth(0.5);
+    doc.rect(ML,y,CW,ah,'FD');
+    sf('bold',6.8); doc.setTextColor(160,40,30);
+    al.forEach((ln,i) => doc.text(ln, ML+2.5, y+5+i*3.8));
+    y+=ah+7;
+  }
+
+  hl(ML,y,PW-MR,0.6,'#0F1117'); y+=7;
+  sfi('#E8A020'); sdr('#E8A020'); doc.setLineWidth(0);
+  doc.rect(ML,y-1,2.5,22,'F');
+
+  const rX=ML+5;
+  sf('bold',10); sc('#0F1117'); doc.text(cfg.resp||'', rX, y+4);
+  sf('normal',8); sc('#E8A020'); doc.text((cfg.cargo||'').toUpperCase(), rX, y+9);
+
+  let cY=y+15;
+  sf('normal',7.5); sc('#555555');
+  if(cfg.respEmail) { sf('bold',7); sc('#888888'); doc.text('E-mail:', rX, cY); sf('normal',7.5); sc('#333333'); doc.text(cfg.respEmail, rX+13, cY); cY+=4.5; }
+  if(cfg.respWpp)   { sf('bold',7); sc('#888888'); doc.text('WhatsApp:', rX, cY); sf('normal',7.5); sc('#333333'); doc.text(cfg.respWpp, rX+17, cY); cY+=4.5; }
+  if(cfg.respRamal) { sf('bold',7); sc('#888888'); doc.text('Ramal:', rX, cY); sf('normal',7.5); sc('#333333'); doc.text(cfg.respRamal, rX+12, cY); }
+
+  await addImg(logoData, PW-MR-32, PH-18, 30, 10);
+  sf('normal',6.5); sc('#AAAAAA');
+  doc.text(`OC Nº ${o.codigo} · Emitida em ${new Date().toLocaleDateString('pt-BR')}`, PW/2, PH-6, {align:'center'});
+
+  doc.save(`OC_${String(o.codigo).padStart(4,'0')}_${(o.produto||'').replace(/\s/g,'_')}.pdf`);
+  toast(`PDF OC_${o.codigo} gerado!`);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RENDER TABLES
+// ════════════════════════════════════════════════════════════════
+function fmtDt(d){if(!d)return'—';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}
+function cnpjBadge(cnpjs){
+  return (cnpjs||[]).map(c=>`<span style="display:inline-block;font-family:monospace;font-size:11px;background:#F0F3F8;border:1px solid #D4D9E4;border-radius:4px;padding:2px 7px;margin:1px;">${c.cnpj}${c.filial?` (${c.filial})`:''}</span>`).join(' ');
+}
+
+async function renderOrdens() {
+  const q   = normalize(document.getElementById('filtro-ordens')?.value||'');
+  const cod = (document.getElementById('filtro-cod')?.value||'').trim();
+  const de  = document.getElementById('filtro-de')?.value||'';
+  const ate = document.getElementById('filtro-ate')?.value||'';
+  let ordens = await dbGetAll('ordens');
+  if (q)   ordens = ordens.filter(o => normalize(JSON.stringify(o)).includes(q));
+  if (cod) ordens = ordens.filter(o => String(o.codigo||'').includes(cod));
+  if (de)  ordens = ordens.filter(o => o.data && o.data >= de);
+  if (ate) ordens = ordens.filter(o => o.data && o.data <= ate);
+  ordens.sort((a,b)=>b.id-a.id);
+  document.getElementById('tb-ordens').innerHTML = ordens.length
+    ? ordens.map(o=>`<tr>
+        <td><strong>#${o.codigo}</strong></td>
+        <td>${fmtDt(o.data)}</td><td>${o.produto||'—'}</td>
+        <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.usina||'—'}</td>
+        <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${o.transportadora||'—'}</td>
+        <td>${o.motorista||'—'}</td><td>${o.destino||'—'}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editarOrdem(${o.id})">✏️ Editar</button>
+          <button class="btn btn-gold btn-sm" onclick="gerarPDFOrdem(${o.id})">📄 PDF</button>
+          <button class="btn btn-red btn-sm" onclick="excluirOrdem(${o.id})">🗑</button>
+        </div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="8" style="text-align:center;color:var(--mist);padding:32px;">Nenhuma ordem cadastrada.</td></tr>`;
+}
+
+function limparFiltros() {
+  ['filtro-ordens','filtro-cod','filtro-de','filtro-ate'].forEach(id => {
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  renderOrdens();
+}
+
+async function renderMotoristas() {
+  const q = normalize(document.getElementById('filtro-motoristas')?.value||'');
+  let items = await dbGetAll('motoristas');
+  if (q) items = items.filter(m => normalize(m.nome).includes(q) || normalize(m.doc||'').includes(q));
+  items.sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+  document.getElementById('tb-motoristas').innerHTML = items.length
+    ? items.map(m=>`<tr>
+        <td><strong>${m.nome}</strong></td>
+        <td>${m.tipo||'—'}</td>
+        <td style="font-family:monospace;">${m.doc||'—'}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editMotorista(${m.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delMotorista(${m.id})">🗑</button>
+        </div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;color:var(--mist);padding:28px;">Nenhum motorista cadastrado.</td></tr>`;
+}
+
+async function renderPlacas() {
+  const q = normalize(document.getElementById('filtro-placas')?.value||'');
+  let items = await dbGetAll('placas');
+  if (q) items = items.filter(p => normalize(p.placa).includes(q));
+  items.sort((a,b)=>(a.placa||'').localeCompare(b.placa||''));
+  document.getElementById('tb-placas').innerHTML = items.length
+    ? items.map(p=>`<tr>
+        <td style="font-family:monospace;font-size:14px;font-weight:600;">${p.placa}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editPlaca(${p.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delPlaca(${p.id})">🗑</button>
+        </div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="2" style="text-align:center;color:var(--mist);padding:28px;">Nenhuma placa cadastrada.</td></tr>`;
+}
+
+async function renderProds() {
+  const items = await dbGetAll('produtos');
+  document.getElementById('tb-prods').innerHTML = items.length
+    ? items.map(p=>`<tr><td><strong>${p.nome}</strong></td><td>${p.desc||'—'}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editProd(${p.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delProd(${p.id})">🗑</button>
+        </div></td></tr>`).join('')
+    : `<tr><td colspan="3" style="text-align:center;color:var(--mist);padding:28px;">Nenhum produto.</td></tr>`;
+}
+
+async function renderUsinas() {
+  const items = await dbGetAll('usinas');
+  document.getElementById('tb-usinas').innerHTML = items.length
+    ? items.map(u=>`<tr><td><strong>${u.nome}</strong></td><td>${cnpjBadge(u.cnpjs)}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editUsina(${u.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delUsina(${u.id})">🗑</button>
+        </div></td></tr>`).join('')
+    : `<tr><td colspan="3" style="text-align:center;color:var(--mist);padding:28px;">Nenhuma usina.</td></tr>`;
+}
+
+async function renderTransp() {
+  const items = await dbGetAll('transp');
+  document.getElementById('tb-transp').innerHTML = items.length
+    ? items.map(t=>`<tr><td><strong>${t.nome}</strong></td><td>${cnpjBadge(t.cnpjs)}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editTransp(${t.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delTransp(${t.id})">🗑</button>
+        </div></td></tr>`).join('')
+    : `<tr><td colspan="3" style="text-align:center;color:var(--mist);padding:28px;">Nenhuma transportadora.</td></tr>`;
+}
+
+async function renderDestinos() {
+  const items = await dbGetAll('destinos');
+  document.getElementById('tb-destinos').innerHTML = items.length
+    ? items.map(d=>`<tr>
+        <td><strong>${d.nome}</strong></td>
+        <td>${cnpjBadge(d.cnpjs)}</td>
+        <td style="max-width:200px;font-size:12px;color:var(--steel);">${d.endereco||'—'}</td>
+        <td><div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editDestino(${d.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delDestino(${d.id})">🗑</button>
+        </div></td></tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;color:var(--mist);padding:28px;">Nenhum destino.</td></tr>`;
+}
+
+async function renderBloqueados() {
+  const q = normalize(document.getElementById('filtro-bloq')?.value||'');
+  let items = await dbGetAll('bloqueados');
+  if (q) items = items.filter(b => normalize(b.nome).includes(q) || normalize(b.doc||'').includes(q));
+  items.sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+  const el = document.getElementById('lista-bloqueados');
+  el.innerHTML = items.length
+    ? items.map(b=>`<div class="bl-item">
+        <span class="bl-badge">🚫 Bloqueado</span>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:600;">${b.nome}</div>
+          ${b.doc?`<div style="font-size:11.5px;color:var(--mist);font-family:monospace;">${b.doc}</div>`:''}
+          ${b.obs?`<div style="font-size:11.5px;color:var(--steel);margin-top:2px;">${b.obs}</div>`:''}
+        </div>
+        <div style="font-size:11.5px;color:var(--mist);white-space:nowrap;">${b.data?fmtDt(b.data):''}</div>
+        <div class="tda">
+          <button class="btn btn-dark btn-sm" onclick="editBloq(${b.id})">✏️</button>
+          <button class="btn btn-red btn-sm" onclick="delBloq(${b.id})">🗑</button>
+        </div>
+      </div>`).join('')
+    : `<div style="text-align:center;color:var(--mist);padding:40px;font-size:13px;">Nenhum motorista bloqueado.</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MODAIS
+// ════════════════════════════════════════════════════════════════
+function openMo(id)  { document.getElementById(id).classList.add('open'); }
+function closeMo(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', e => {
+  if (e.target===m && m.id !== 'mo-confirm') m.classList.remove('open');
+}));
+
+let _uC=[], _tC=[], _dC=[];
+function addCnpj(type) {
+  const ids = {u:['ue-cnpj','ue-fil'], t:['te-cnpj','te-fil'], d:['de-cnpj','de-fil']};
+  const [ck,fk]=ids[type];
+  const cv=document.getElementById(ck).value.trim();
+  const fv=document.getElementById(fk).value.trim();
+  if (!cv) return;
+  if(type==='u') _uC.push({cnpj:cv,filial:fv});
+  else if(type==='t') _tC.push({cnpj:cv,filial:fv});
+  else _dC.push({cnpj:cv,filial:fv});
+  document.getElementById(ck).value='';
+  document.getElementById(fk).value='';
+  rCL(type);
+}
+function rCL(type) {
+  const list = type==='u'?_uC : type==='t'?_tC : _dC;
+  const elId = type==='u'?'ue-list' : type==='t'?'te-list' : 'de-list';
+  document.getElementById(elId).innerHTML = list.map((c,i)=>
+    `<div class="cnpj-tag"><span>${c.cnpj}${c.filial?' — '+c.filial:''}</span>
+     <button class="del" onclick="${type==='u'?'_uRm':type==='t'?'_tRm':'_dRm'}(${i})">✕</button></div>`).join('');
+}
+window._uRm=i=>{_uC.splice(i,1);rCL('u');};
+window._tRm=i=>{_tC.splice(i,1);rCL('t');};
+window._dRm=i=>{_dC.splice(i,1);rCL('d');};
+
+
+let _postSaveMot    = null;
+let _postSaveUsina  = null;
+let _postSaveTransp = null;
+
+async function _salvarMotorista() {
+  const nome = document.getElementById('mot-nome').value.trim();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const tipo = document.getElementById('mot-tipo').value;
+  const doc  = document.getElementById('mot-doc').value.trim();
+  const eid  = document.getElementById('mot-id').value;
+  const item = {nome, tipo, doc};
+  if (eid) item.id = parseInt(eid);
+  await dbPut('motoristas', item);
+  closeMo('mo-motorista');
+  renderMotoristas();
+  await atualizarContadores();
+  toast('Motorista salvo!');
+  if (_postSaveMot) { await _postSaveMot(); _postSaveMot = null; }
+}
+async function editMotorista(id) {
+  const m = await dbGet('motoristas', id); if(!m) return;
+  document.getElementById('mot-id').value   = id;
+  document.getElementById('mot-nome').value = m.nome;
+  document.getElementById('mot-tipo').value = m.tipo||'CPF';
+  document.getElementById('mot-doc').value  = m.doc||'';
+  openMo('mo-motorista');
+}
+async function delMotorista(id) {
+  try {
+    await confirmDialog('Excluir este motorista?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('motoristas', id);
+    renderMotoristas();
+    await atualizarContadores();
+    toast('Excluído.');
+  } catch(e) {}
+}
+
+async function _salvarPlaca() {
+  const placa = document.getElementById('plc-placa').value.trim().toUpperCase();
+  if (!placa) { toast('Informe a placa!', true); return; }
+  const eid  = document.getElementById('plc-id').value;
+  const item = {placa};
+  if (eid) item.id = parseInt(eid);
+  try {
+    await dbPut('placas', item);
+    closeMo('mo-placa');
+    renderPlacas();
+    await atualizarContadores();
+    toast('Placa salva!');
+  } catch(e) {
+    toast('Placa já cadastrada!', true);
+  }
+}
+async function editPlaca(id) {
+  const p = await dbGet('placas', id); if(!p) return;
+  document.getElementById('plc-id').value    = id;
+  document.getElementById('plc-placa').value = p.placa;
+  openMo('mo-placa');
+}
+async function delPlaca(id) {
+  try {
+    await confirmDialog('Excluir esta placa?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('placas', id);
+    renderPlacas();
+    await atualizarContadores();
+    toast('Excluída.');
+  } catch(e) {}
+}
+
+function novoProd() {
+  document.getElementById('pe-id').value   = '';
+  document.getElementById('pe-nome').value = '';
+  document.getElementById('pe-desc').value = '';
+  openMo('mo-prod');
+}
+async function _salvarProd() {
+  const nome = document.getElementById('pe-nome').value.trim().toUpperCase();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const desc = document.getElementById('pe-desc').value.trim();
+  const eid  = document.getElementById('pe-id').value;
+  const item = {nome, desc};
+  if (eid) item.id = parseInt(eid);
+  await dbPut('produtos', item);
+  closeMo('mo-prod');
+  renderProds();
+  await atualizarContadores();
+  toast('Produto salvo!');
+}
+async function editProd(id) {
+  const p = await dbGet('produtos', id); if(!p) return;
+  document.getElementById('pe-id').value   = id;
+  document.getElementById('pe-nome').value = p.nome;
+  document.getElementById('pe-desc').value = p.desc||'';
+  openMo('mo-prod');
+}
+async function delProd(id) {
+  try {
+    await confirmDialog('Excluir este produto?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('produtos', id);
+    renderProds();
+    await atualizarContadores();
+    toast('Excluído.');
+  } catch(e) {}
+}
+
+function novaUsina() {
+  document.getElementById('ue-id').value   = '';
+  document.getElementById('ue-nome').value = '';
+  document.getElementById('ue-cnpj').value = '';
+  document.getElementById('ue-fil').value  = '';
+  _uC=[]; rCL('u');
+  openMo('mo-usina');
+}
+async function _salvarUsina() {
+  const nome = document.getElementById('ue-nome').value.trim().toUpperCase();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const eid = document.getElementById('ue-id').value;
+  const cnpjDigitado = document.getElementById('ue-cnpj')?.value?.trim();
+  const filDigitado  = document.getElementById('ue-fil')?.value?.trim() || '';
+  if (cnpjDigitado && !_uC.some(c => c.cnpj === cnpjDigitado)) {
+    _uC.push({cnpj: cnpjDigitado, filial: filDigitado});
+  }
+  const item = {nome, cnpjs:[..._uC]};
+  if (eid) item.id = parseInt(eid);
+  const newId = await dbPut('usinas', item);
+  closeMo('mo-usina');
+  document.getElementById('ue-cnpj').value = '';
+  document.getElementById('ue-fil').value  = '';
+  renderUsinas();
+  await atualizarContadores();
+  toast('Usina salva!');
+  if (_postSaveUsina) {
+    const salvo = await dbGet('usinas', newId);
+    await _postSaveUsina(salvo || {...item, id: newId});
+    _postSaveUsina = null;
+  }
+}
+async function editUsina(id) {
+  const u = await dbGet('usinas', id); if(!u) return;
+  document.getElementById('ue-id').value   = id;
+  document.getElementById('ue-nome').value = u.nome;
+  _uC=[...u.cnpjs]; rCL('u');
+  openMo('mo-usina');
+}
+async function delUsina(id) {
+  try {
+    await confirmDialog('Excluir esta usina?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('usinas', id);
+    renderUsinas();
+    await atualizarContadores();
+    toast('Excluída.');
+  } catch(e) {}
+}
+
+async function _salvarTransp() {
+  const nome = document.getElementById('te-nome').value.trim().toUpperCase();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const eid = document.getElementById('te-id').value;
+  const cnpjDigitado = document.getElementById('te-cnpj')?.value?.trim();
+  const filDigitado  = document.getElementById('te-fil')?.value?.trim() || '';
+  if (cnpjDigitado && !_tC.some(c => c.cnpj === cnpjDigitado)) {
+    _tC.push({cnpj: cnpjDigitado, filial: filDigitado});
+  }
+  const item = {nome, cnpjs:[..._tC]};
+  if (eid) item.id = parseInt(eid);
+  const newId = await dbPut('transp', item);
+  closeMo('mo-transp');
+  document.getElementById('te-cnpj').value = '';
+  document.getElementById('te-fil').value  = '';
+  renderTransp();
+  await atualizarContadores();
+  toast('Transportadora salva!');
+  if (_postSaveTransp) {
+    const salvo = await dbGet('transp', newId);
+    await _postSaveTransp(salvo || {...item, id: newId});
+    _postSaveTransp = null;
+  }
+}
+async function editTransp(id) {
+  const t = await dbGet('transp', id); if(!t) return;
+  document.getElementById('te-id').value   = id;
+  document.getElementById('te-nome').value = t.nome;
+  _tC=[...t.cnpjs]; rCL('t');
+  openMo('mo-transp');
+}
+async function delTransp(id) {
+  try {
+    await confirmDialog('Excluir esta transportadora?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('transp', id);
+    renderTransp();
+    await atualizarContadores();
+    toast('Excluída.');
+  } catch(e) {}
+}
+
+async function _salvarDestino() {
+  const nome     = document.getElementById('de-nome').value.trim().toUpperCase();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const endereco = document.getElementById('de-end').value.trim();
+  const eid      = document.getElementById('de-id').value;
+  const item     = {nome, cnpjs:[..._dC], endereco};
+  if (eid) item.id = parseInt(eid);
+  await dbPut('destinos', item);
+  closeMo('mo-destino');
+  renderDestinos();
+  await atualizarContadores();
+  toast('Destino salvo!');
+}
+async function editDestino(id) {
+  const d = await dbGet('destinos', id); if(!d) return;
+  document.getElementById('de-id').value   = id;
+  document.getElementById('de-nome').value = d.nome;
+  document.getElementById('de-end').value  = d.endereco||'';
+  _dC=[...d.cnpjs]; rCL('d');
+  openMo('mo-destino');
+}
+async function delDestino(id) {
+  try {
+    await confirmDialog('Excluir este destino?', '🗑', 'Excluir', 'btn-red');
+    await dbDelete('destinos', id);
+    renderDestinos();
+    await atualizarContadores();
+    toast('Excluído.');
+  } catch(e) {}
+}
+
+async function _salvarBloq() {
+  const nome = document.getElementById('bl-nome').value.trim();
+  if (!nome) { toast('Informe o nome!', true); return; }
+  const eid  = document.getElementById('bl-id').value;
+  const item = {
+    nome,
+    doc:  document.getElementById('bl-doc').value.trim(),
+    obs:  document.getElementById('bl-obs').value.trim(),
+    data: document.getElementById('bl-data').value,
+  };
+  if (eid) item.id = parseInt(eid);
+  await dbPut('bloqueados', item);
+  closeMo('mo-bloq');
+  renderBloqueados();
+  await atualizarContadores();
+  toast('Motorista bloqueado adicionado.');
+}
+async function editBloq(id) {
+  const b = await dbGet('bloqueados', id); if(!b) return;
+  document.getElementById('bl-id').value   = id;
+  document.getElementById('bl-nome').value = b.nome;
+  document.getElementById('bl-doc').value  = b.doc||'';
+  document.getElementById('bl-obs').value  = b.obs||'';
+  document.getElementById('bl-data').value = b.data||'';
+  openMo('mo-bloq');
+}
+async function delBloq(id) {
+  try {
+    await confirmDialog('Remover da lista de bloqueados?', '🚫', 'Remover', 'btn-red');
+    await dbDelete('bloqueados', id);
+    renderBloqueados();
+    await atualizarContadores();
+    toast('Removido.');
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CONFIGURAÇÕES
+// ════════════════════════════════════════════════════════════════
+function loadCfg() {
+  const cfg = JSON.parse(localStorage.getItem('oc_cfg') || '{}');
+  const s = (id,v) => { const el=document.getElementById(id); if(el&&v!==undefined) el.value=v; };
+  s('cfg-resp',       cfg.resp);
+  s('cfg-cargo',      cfg.cargo);
+  s('cfg-cidade',     cfg.cidade);
+  s('cfg-resp-email', cfg.respEmail);
+  s('cfg-resp-wpp',   cfg.respWpp);
+  s('cfg-resp-ramal', cfg.respRamal);
+  s('cfg-empresa',    cfg.empresa);
+  s('cfg-email',      cfg.email);
+  s('cfg-aviso',      cfg.aviso);
+  restoreLogo();
+  updateRespPreview();
+}
+
+function salvarCfg() {
+  localStorage.setItem('oc_cfg', JSON.stringify({
+    resp:      document.getElementById('cfg-resp').value.trim(),
+    cargo:     document.getElementById('cfg-cargo').value.trim(),
+    cidade:    document.getElementById('cfg-cidade').value.trim(),
+    respEmail: document.getElementById('cfg-resp-email').value.trim(),
+    respWpp:   document.getElementById('cfg-resp-wpp').value.trim(),
+    respRamal: document.getElementById('cfg-resp-ramal').value.trim(),
+    empresa:   document.getElementById('cfg-empresa').value.trim(),
+    email:     document.getElementById('cfg-email').value.trim(),
+    aviso:     document.getElementById('cfg-aviso').value.trim(),
+  }));
+  toast('Configurações salvas!');
+}
+
+function updateRespPreview() {
+  const nome  = document.getElementById('cfg-resp')?.value  || 'Responsável';
+  const cargo = document.getElementById('cfg-cargo')?.value || 'Cargo';
+  const email = document.getElementById('cfg-resp-email')?.value || '';
+  const wpp   = document.getElementById('cfg-resp-wpp')?.value   || '';
+  const ramal = document.getElementById('cfg-resp-ramal')?.value || '';
+  const av = document.getElementById('resp-avatar');
+  if (av) av.textContent = (nome.trim().charAt(0)||'R').toUpperCase();
+  const setT = (id,val) => { const el=document.getElementById(id); if(el) el.textContent=val||'—'; };
+  setT('resp-card-nome',  nome);
+  setT('resp-card-cargo', cargo);
+  const setC = (wrapId,valId,val) => {
+    const wrap=document.getElementById(wrapId), span=document.getElementById(valId);
+    if(!wrap||!span) return;
+    span.textContent=val;
+    wrap.classList.toggle('show', !!val);
+  };
+  setC('rct-email','rct-email-val', email);
+  setC('rct-wpp',  'rct-wpp-val',  wpp);
+  setC('rct-ramal','rct-ramal-val', ramal);
+}
+
+function handleUpload(input) {
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    localStorage.setItem('oc_logo', e.target.result);
+    document.getElementById('prev-logo').src = e.target.result;
+    document.getElementById('uz-logo').classList.add('has-img');
+    toast('Logo carregada!');
+  };
+  reader.readAsDataURL(file);
+}
+async function limparLogo() {
+  try {
+    await confirmDialog('Remover a logo da empresa?', '🏢', 'Remover', 'btn-red');
+    localStorage.removeItem('oc_logo');
+    document.getElementById('prev-logo').src = '';
+    document.getElementById('uz-logo').classList.remove('has-img');
+    toast('Logo removida.');
+  } catch(e) {}
+}
+function restoreLogo() {
+  const data = localStorage.getItem('oc_logo');
+  if (data) {
+    document.getElementById('prev-logo').src = data;
+    document.getElementById('uz-logo').classList.add('has-img');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  UTILS / MÁSCARAS
+// ════════════════════════════════════════════════════════════════
+
+function maskDocumento(el, selectId) {
+  const tipo = document.getElementById(selectId)?.value || 'CPF';
+  if (tipo === 'CPF') {
+    let v = el.value.replace(/\D/g,'').slice(0,11);
+    v = v.replace(/(\d{3})(\d)/,'$1.$2')
+         .replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3')
+         .replace(/(\.\d{3})(\d)/,'$1-$2');
+    el.value = v;
+  }
+ 
+}
+
+
+function remaskDocumento() {
+  const el = document.getElementById('o-docNum');
+  if (el && el.value) maskDocumento(el, 'o-docTipo');
+}
+
+// 
+function maskCapacidade(el) {
+  
+  let v = el.value.replace(/\D/g,'');
+  if (!v) { el.value=''; return; }
+  
+  el.value = parseInt(v, 10).toLocaleString('pt-BR');
+}
+
+function maskCNPJ(el) {
+  let v = el.value.replace(/\D/g,'').slice(0,14);
+  v = v.replace(/^(\d{2})(\d)/,'$1.$2')
+       .replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3')
+       .replace(/\.(\d{3})(\d)/,'.$1/$2')
+       .replace(/(\d{4})(\d)/,'$1-$2');
+  el.value = v;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  sugerirCadastro* flag do autocomplete
+// ════════════════════════════════════════════════════════════════
+async function sugerirCadastroUsina() {
+  const inp = document.getElementById('o-usina');
+  // Se o valor foi selecionado pelo autocomplete, não sugerir cadastro
+  if (inp._acSelectedFromList && inp._acSelectedFromList()) return;
+  const nome = inp?.value?.trim();
+  if (!nome) return;
+  const todos  = await dbGetAll('usinas');
+  const existe = todos.some(u => normalize(u.nome) === normalize(nome));
+  if (existe) return;
+  await new Promise(r => setTimeout(r, 250));
+  if (document.getElementById('o-usina')?.value?.trim() !== nome) return;
+  try {
+    await confirmDialog(
+      `A usina <strong>"${nome}"</strong> não está cadastrada.<br><br>Deseja cadastrá-la agora?`,
+      '🏭', 'Cadastrar', 'btn-gold'
+    );
+    document.getElementById('ue-id').value   = '';
+    document.getElementById('ue-nome').value = nome.toUpperCase();
+    document.getElementById('ue-cnpj').value = '';
+    document.getElementById('ue-fil').value  = '';
+    _uC=[]; rCL('u');
+    _postSaveUsina = async (salvo) => {
+      document.getElementById('o-usina').value = salvo?.nome || nome.toUpperCase();
+      const sel = document.getElementById('o-cnpj-usina');
+      const cnpjs = salvo?.cnpjs || [];
+      sel.innerHTML = cnpjs.length
+        ? cnpjs.map(c=>`<option value="${c.cnpj}">${c.cnpj}${c.filial?' — '+c.filial:''}</option>`).join('')
+        : '<option value="">— sem CNPJ cadastrado —</option>';
+    };
+    openMo('mo-usina');
+  } catch(e) { /* cancelado */ }
+}
+
+async function sugerirCadastroTransp() {
+  const inp = document.getElementById('o-transp');
+  if (inp._acSelectedFromList && inp._acSelectedFromList()) return;
+  const nome = inp?.value?.trim();
+  if (!nome) return;
+  const todos  = await dbGetAll('transp');
+  const existe = todos.some(t => normalize(t.nome) === normalize(nome));
+  if (existe) return;
+  await new Promise(r => setTimeout(r, 250));
+  if (document.getElementById('o-transp')?.value?.trim() !== nome) return;
+  try {
+    await confirmDialog(
+      `A transportadora <strong>"${nome}"</strong> não está cadastrada.<br><br>Deseja cadastrá-la agora?`,
+      '🚛', 'Cadastrar', 'btn-gold'
+    );
+    document.getElementById('te-id').value   = '';
+    document.getElementById('te-nome').value = nome.toUpperCase();
+    document.getElementById('te-cnpj').value = '';
+    document.getElementById('te-fil').value  = '';
+    _tC=[]; rCL('t');
+    _postSaveTransp = async (salvo) => {
+      document.getElementById('o-transp').value = salvo?.nome || nome.toUpperCase();
+      const sel   = document.getElementById('o-cnpj-transp');
+      const cnpjs = salvo?.cnpjs || [];
+      sel.innerHTML = cnpjs.length
+        ? cnpjs.map(c=>`<option value="${c.cnpj}">${c.cnpj}${c.filial?' — '+c.filial:''}</option>`).join('')
+        : '<option value="">— sem CNPJ cadastrado —</option>';
+    };
+    openMo('mo-transp');
+  } catch(e) { /* cancelado */ }
+}
+
+async function sugerirCadastroMotorista() {
+  const inp = document.getElementById('o-motorista');
+  if (inp._acSelectedFromList && inp._acSelectedFromList()) return;
+  const nome = inp?.value?.trim();
+  if (!nome) return;
+  const todos  = await dbGetAll('motoristas');
+  const existe = todos.some(m => normalize(m.nome) === normalize(nome));
+  if (existe) return;
+  await new Promise(r => setTimeout(r, 250));
+  if (document.getElementById('o-motorista')?.value?.trim() !== nome) return;
+  try {
+    await confirmDialog(
+      `O motorista <strong>"${nome}"</strong> não está cadastrado.<br><br>Deseja cadastrá-lo agora?`,
+      '👤', 'Cadastrar', 'btn-gold'
+    );
+    document.getElementById('mot-id').value   = '';
+    document.getElementById('mot-nome').value = nome;
+    document.getElementById('mot-tipo').value = 'CPF';
+    document.getElementById('mot-doc').value  = '';
+    _postSaveMot = async () => {
+      const atualiz = await dbGetAll('motoristas');
+      const novo    = atualiz.find(m => normalize(m.nome) === normalize(nome));
+      if (novo) {
+        document.getElementById('o-docTipo').value = novo.tipo || 'CPF';
+        document.getElementById('o-docNum').value  = novo.doc  || '';
+      }
+    };
+    openMo('mo-motorista');
+  } catch(e) { /* cancelado */ }
+}
+
+async function sugerirCadastroPlaca(el) {
+  const placa = el?.value?.trim().toUpperCase();
+  if (!placa || placa.length < 6) return;
+  const todos  = await dbGetAll('placas');
+  const existe = todos.some(p => p.placa === placa);
+  if (existe) return;
+  try {
+    await confirmDialog(`A placa <strong>"${placa}"</strong> não está cadastrada.<br><br>Deseja cadastrá-la agora?`, '🚗', 'Cadastrar', 'btn-gold');
+    document.getElementById('plc-id').value    = '';
+    document.getElementById('plc-placa').value = placa;
+    openMo('mo-placa');
+  } catch(e) { /* cancelado */ }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CONTADORES
+// ════════════════════════════════════════════════════════════════
+async function atualizarContadores() {
+  try {
+    const [ordens, motoristas, placas, prods, usinas, transp, dest, bloq] = await Promise.all([
+      dbGetAll('ordens'), dbGetAll('motoristas'), dbGetAll('placas'),
+      dbGetAll('produtos'), dbGetAll('usinas'), dbGetAll('transp'),
+      dbGetAll('destinos'), dbGetAll('bloqueados'),
+    ]);
+    const total = ordens.length+motoristas.length+placas.length+prods.length+
+                  usinas.length+transp.length+dest.length+bloq.length;
+    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+    set('cnt-ordens',     ordens.length);
+    set('cnt-motoristas', motoristas.length);
+    set('cnt-placas',     placas.length);
+    set('cnt-total',      total);
+  } catch(e){}
+}
+
+// ════════════════════════════════════════════════════════════════
+//  BACKUP & RESTAURAÇÃO
+// ════════════════════════════════════════════════════════════════
+const BACKUP_STORES = ['motoristas','placas','produtos','usinas','transp','destinos','ordens','bloqueados'];
+
+async function exportarBackup() {
+  try {
+    const info = document.getElementById('export-info');
+    info.textContent = 'Coletando dados...';
+    const backup = { versao:'3.1', exportadoEm: new Date().toISOString(), dados:{} };
+    let total = 0;
+    for (const store of BACKUP_STORES) {
+      const items = await dbGetAll(store);
+      backup.dados[store] = items;
+      total += items.length;
+    }
+    backup.config = localStorage.getItem('oc_cfg') || '{}';
+    backup.logo   = localStorage.getItem('oc_logo') || '';
+    backup.seq    = localStorage.getItem('oc_seq')  || '5600';
+    const json    = JSON.stringify(backup, null, 2);
+    const blob    = new Blob([json], {type:'application/json'});
+    const url     = URL.createObjectURL(blob);
+    const a       = document.createElement('a');
+    const dataStr = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+    a.href=url; a.download=`backup_OC_${dataStr}.json`; a.click();
+    URL.revokeObjectURL(url);
+    info.innerHTML=`<span style="color:#1E8449;">✓ ${total} registros exportados com sucesso</span>`;
+    toast(`Backup exportado — ${total} registros!`);
+  } catch(e) {
+    document.getElementById('export-info').textContent='Erro ao exportar.';
+    toast('Erro ao exportar backup.', true);
+  }
+}
+
+async function importarBackup(input) {
+  const file = input.files[0]; if(!file) return;
+  const info = document.getElementById('import-info');
+  info.textContent = 'Lendo arquivo...';
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const backup = JSON.parse(e.target.result);
+      if (!backup.dados) throw new Error('Arquivo inválido.');
+      const total  = Object.values(backup.dados).reduce((s,v)=>s+(v?.length||0),0);
+      const linhas = BACKUP_STORES.map(s=>`  • ${s}: ${backup.dados[s]?.length||0} registros`).join('\n');
+      const dataExp = backup.exportadoEm ? new Date(backup.exportadoEm).toLocaleString('pt-BR') : '—';
+      try {
+        await confirmDialog(
+          `Backup reconhecido!<br><br><strong>${total} registros</strong> · Exportado em: ${dataExp}<br><br><span style="color:var(--red);">⚠️ Isso substituirá TODOS os dados atuais.</span>`,
+          '📥', 'Importar e substituir', 'btn-red'
+        );
+      } catch(e) { info.textContent='Cancelado.'; input.value=''; return; }
+      info.textContent='Importando...';
+      for (const store of BACKUP_STORES) {
+        const items = backup.dados[store] || [];
+        await new Promise((res,rej) => {
+          const tx  = db.transaction(store, 'readwrite');
+          const req = tx.objectStore(store).clear();
+          req.onsuccess=res; req.onerror=rej;
+        });
+        for (const item of items) await dbPut(store, item);
+      }
+      if (backup.config) localStorage.setItem('oc_cfg', backup.config);
+      if (backup.logo)   localStorage.setItem('oc_logo', backup.logo);
+      if (backup.seq)    localStorage.setItem('oc_seq',  backup.seq);
+      input.value='';
+      info.innerHTML=`<span style="color:#1E8449;">✓ ${total} registros importados!</span>`;
+      toast(`Backup restaurado — ${total} registros!`);
+      await atualizarContadores();
+      loadCfg();
+    } catch(err) {
+      info.textContent='Erro: '+(err.message||'arquivo inválido.');
+      toast('Erro ao importar.', true);
+      input.value='';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════════════════════
+let _tt;
+function toast(msg, isErr=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = isErr ? 'show err' : 'show';
+  clearTimeout(_tt);
+  _tt = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+(async () => {
+  await openDB();
+  await seed();
+  initAutocompletes();
+  document.getElementById('o-data').value  = new Date().toISOString().split('T')[0];
+  document.getElementById('bl-data').value = new Date().toISOString().split('T')[0];
+  restoreLogo();
+  updateRespPreview();
+  await atualizarContadores();
+
+  
+  document.getElementById('o-usina')?.addEventListener('blur', () => {
+    setTimeout(sugerirCadastroUsina, 280);
+  });
+  document.getElementById('o-transp')?.addEventListener('blur', () => {
+    setTimeout(sugerirCadastroTransp, 280);
+  });
+  document.getElementById('o-motorista')?.addEventListener('blur', () => {
+    setTimeout(sugerirCadastroMotorista, 280);
+  });
+
+  
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+    const moAberto = document.querySelector('.mo.open');
+    if (!moAberto || moAberto.id === 'mo-confirm') return;
+    const mapa = {
+      'mo-motorista':  _salvarMotorista,
+      'mo-placa':      _salvarPlaca,
+      'mo-prod':       _salvarProd,
+      'mo-usina':      _salvarUsina,
+      'mo-transp':     _salvarTransp,
+      'mo-destino':    _salvarDestino,
+      'mo-bloq':       _salvarBloq,
+      'mo-ordem-edit': irParaEdicaoOrdem,
+    };
+    if (mapa[moAberto.id]) { e.preventDefault(); mapa[moAberto.id](); }
+  });
+})();
+</script>
+</body>
+</html>
